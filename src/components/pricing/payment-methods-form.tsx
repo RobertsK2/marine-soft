@@ -15,7 +15,7 @@ function PaymentMethodToggle({ name, label, description, enabled }: { name: stri
 
 export function PaymentMethodsForm({ online, atMarina, updatedAt }: { online: boolean; atMarina: boolean; updatedAt: string }) {
   const [state, action, pending] = useActionState(updatePaymentMethodsAction.bind(null, updatedAt), { status: "idle" } as PaymentMethodsActionState);
-  return <form action={action} className="payment-methods-settings">
+  return <form action={action} className="payment-methods-settings" id="payment-methods">
     <fieldset disabled={pending}>
       <legend>Accepted booking payment methods</legend>
       <p className="payment-methods-help">Enable at least one method. Existing bookings keep their original payment arrangements.</p>

@@ -391,6 +391,23 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      marina_onboarding: {
+        Row: {
+          marina_id: string;
+          pricing_reviewed_at: string | null;
+          pricing_reviewed_by: string | null;
+          payments_reviewed_at: string | null;
+          payments_reviewed_by: string | null;
+          dismissed_at: string | null;
+          rehearsal_id: string | null;
+          rehearsal_created_at: string | null;
+          rehearsal_created_by: string | null;
+          rehearsal_stay: Json | null;
+        };
+        Insert: { marina_id: string } & Partial<Omit<Database["public"]["Tables"]["marina_onboarding"]["Row"], "marina_id">>;
+        Update: Partial<Database["public"]["Tables"]["marina_onboarding"]["Insert"]>;
+        Relationships: [];
+      };
       marina_pricing_configs: {
         Row: {
           created_at: string;
@@ -648,6 +665,28 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      confirm_marina_onboarding_step: {
+        Args: {
+          target_marina_id: string;
+          target_actor_id: string;
+          target_step: string;
+          expected_updated_at: string;
+          expected_configuration: Json;
+        };
+        Returns: string;
+      };
+      record_marina_booking_rehearsal: {
+        Args: {
+          target_marina_id: string;
+          target_actor_id: string;
+          requested_arrival: string;
+          requested_departure: string;
+          requested_length_m: number;
+          requested_beam_m: number;
+          requested_draft_m: number;
+        };
+        Returns: { outcome: string; rehearsal_id: string | null }[];
+      };
       create_manual_booking_with_balance: {
         Args: {
           target_marina_id: string;

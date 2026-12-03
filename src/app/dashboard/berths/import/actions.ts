@@ -100,6 +100,7 @@ export async function applyBerthImportAction(
 
     const importedCount = await importBerths(supabase, context.marinaId, berths);
     revalidatePath("/dashboard/berths");
+    revalidatePath("/dashboard");
     revalidatePath("/dashboard/marina-map");
     return {
       status: "success",

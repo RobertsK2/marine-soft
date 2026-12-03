@@ -1,4 +1,5 @@
 import { QuickInsights } from "@/components/admin/overview/quick-insights";
+import { MarinaSetup } from "@/components/admin/overview/marina-setup";
 import { TodaysActivity } from "@/components/admin/overview/todays-activity";
 import { AppShell } from "@/components/app-shell";
 import { MarinaMap } from "@/components/marina-map/marina-map";
@@ -12,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { updateBerthStatusAction } from "@/app/dashboard/berths/actions";
 import { CalendarDays, CalendarPlus, ListChecks, Map, Rows3 } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import styles from "./overview.module.css";
 
 export const metadata = { title: "Dashboard" };
@@ -68,6 +70,11 @@ export default async function DashboardPage() {
       >
         <div className="overview-dashboard">
           <QuickInsights metrics={metrics} />
+          {context.role === "marina_admin" && (
+            <Suspense fallback={null}>
+              <MarinaSetup marinaId={context.marinaId} berthCount={berths.length} />
+            </Suspense>
+          )}
           <div className="overview-operations-grid">
             <div className="overview-map-panel">
               <MarinaMap

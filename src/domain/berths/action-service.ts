@@ -120,6 +120,7 @@ export async function createBerthAction(
   }
 
   revalidatePath("/dashboard/berths");
+  revalidatePath("/dashboard");
   redirect(`/dashboard/berths/${berthId}`);
 }
 

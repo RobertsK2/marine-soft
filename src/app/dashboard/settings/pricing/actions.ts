@@ -29,6 +29,7 @@ export async function updatePaymentMethodsAction(expectedUpdatedAt: string, _sta
     .eq("id", context.marinaId).eq("updated_at", expectedUpdatedAt).select("id").maybeSingle();
   if (error || !updated) return { status: "error", message: "Payment methods could not be saved. Refresh and try again." };
   revalidatePath("/dashboard/settings/pricing");
+  revalidatePath("/dashboard");
   revalidatePath("/dashboard/settings/publishing");
   revalidatePath(`/marina/${context.marinaSlug}`);
   return { status: "success", message: "Accepted booking payment methods updated." };

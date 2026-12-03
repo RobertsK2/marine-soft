@@ -33,6 +33,7 @@ export async function updatePricingConfigurationAction(
       return { status: "error", message: "Pricing changed after this page was opened. Refresh before saving again." };
     }
     revalidatePath("/dashboard/settings/pricing");
+    revalidatePath("/dashboard");
     revalidatePath(`/marina/${context.marinaSlug}`);
     return {
       status: "success",
