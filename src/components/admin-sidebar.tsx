@@ -12,15 +12,19 @@ import inventoryStyles from "@/components/berths/berths-inventory.module.css";
 
 type SidebarContext = Pick<AuthorizationContext, "email" | "role" | "marinaName" | "organizationName"> | null;
 
-export function AdminFrame({ context, children }: { context: SidebarContext; children: ReactNode }) {
+export function AdminFrame({ context, children, marinaSetup }: {
+  context: SidebarContext;
+  children: ReactNode;
+  marinaSetup?: ReactNode;
+}) {
   const pathname = usePathname();
   return <div className={`app-shell admin-layout ${shellStyles.overview}${pathname === "/dashboard/berths" ? ` ${inventoryStyles.shell}` : ""}`}>
-    <AdminSidebar context={context} />
+    <AdminSidebar context={context} marinaSetup={marinaSetup} />
     <div className="admin-content">{children}</div>
   </div>;
 }
 
-function AdminSidebar({ context }: { context: SidebarContext }) {
+function AdminSidebar({ context, marinaSetup }: { context: SidebarContext; marinaSetup?: ReactNode }) {
   const pathname = usePathname();
   const activePage = pathname.startsWith("/dashboard/settings") || pathname.startsWith("/dashboard/audit") ? "settings"
     : pathname.startsWith("/dashboard/bookings") ? "bookings"
@@ -61,6 +65,7 @@ function AdminSidebar({ context }: { context: SidebarContext }) {
           ) : null}
         </nav>
         <div className="app-user">
+          {marinaSetup}
           {context ? <div className="overview-tenant"><Anchor size={22} aria-hidden="true" /><span>{context.marinaName}<small>{context.organizationName}</small></span></div> : null}
           {context ? <span>{context.email ?? "Marina user"}</span> : null}
           <form action={logoutAction}>

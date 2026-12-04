@@ -49,31 +49,43 @@ test("pilot admin can confirm setup, rehearse safely, and restore the checklist"
 
   try {
     await signIn(page, process.env.E2E_MARINA_EMAIL!);
-    const setup = page.getByRole("region", { name: "Marina setup" });
+    const sidebar = page.getByRole("banner").filter({ has: page.getByRole("navigation", { name: "Marina administration" }) });
+    const trigger = sidebar.getByRole("button", { name: "Marina setup" });
+    const setup = page.getByRole("dialog", { name: "Marina setup" });
+    await expect(trigger).toContainText("2/5");
+    await expect(setup).toHaveCount(0);
+    await trigger.click();
     await expect(setup.getByText("2 of 5 completed")).toBeVisible();
     await expect(setup.getByRole("listitem")).toHaveCount(5);
-    await expect(setup.getByText("Marina profile completed")).toBeAttached();
-    await expect(setup.getByText("Berths configured completed")).toBeAttached();
+    await expect(setup.getByRole("link", { name: "Marina profile Completed" })).toHaveAttribute("href", "/dashboard/settings/general");
+    await expect(setup.getByRole("link", { name: "Berths configured Completed" })).toHaveAttribute("href", "/dashboard/berths");
+    await expect(setup).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(setup).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.click();
 
-    await setup.getByRole("link", { name: "Review pricing" }).click();
+    await setup.getByRole("link", { name: /^Review pricing/ }).click();
+    await expect(setup).toHaveCount(0);
     await page.getByRole("button", { name: "Confirm pricing reviewed" }).click();
     await expect(page.getByText("Pricing review confirmed.")).toBeVisible();
-    await page.goto("/dashboard");
-    await expect(setup.getByText("3 of 5 completed")).toBeVisible();
-    await setup.getByRole("link", { name: "Configure payments" }).click();
+    await expect(trigger).toContainText("3/5");
+    await trigger.click();
+    await setup.getByRole("link", { name: /^Configure payments/ }).click();
     await page.getByRole("button", { name: "Confirm payment methods reviewed" }).click();
     await expect(page.getByText("Payment methods review confirmed.")).toBeVisible();
-    await page.goto("/dashboard");
-    await expect(setup.getByText("4 of 5 completed")).toBeVisible();
+    await expect(trigger).toContainText("4/5");
+    await trigger.click();
 
     await setup.getByRole("button", { name: "Dismiss checklist" }).click();
-    await expect(setup).toHaveCount(0);
+    await expect(trigger).toHaveCount(0);
     await page.reload();
     await page.getByRole("button", { name: "Show setup checklist" }).click();
-    await expect(setup.getByText("4 of 5 completed")).toBeVisible();
+    await expect(trigger).toContainText("4/5");
     const before = await liveCounts();
-    await setup.getByRole("link", { name: "Create your first test booking" }).click();
+    await trigger.click();
+    await setup.getByRole("link", { name: /^Create your first test booking/ }).click();
     await expect(page.getByRole("heading", { name: "Create test booking", exact: true })).toBeVisible();
     await expect(page.getByLabel("Customer name")).toHaveCount(0);
     await expect(page.getByLabel(/Booking total/)).toHaveCount(0);
@@ -101,7 +113,9 @@ test("pilot admin can confirm setup, rehearse safely, and restore the checklist"
     expect((await readProgress()).data?.rehearsal_id).toBe(saved.data?.rehearsal_id);
     expect(await liveCounts()).toEqual(before);
     await page.getByRole("link", { name: "Return to Dashboard" }).click();
-    await expect(setup.getByText("5 of 5 completed · Setup complete")).toBeVisible();
+    await expect(trigger).toContainText("5/5");
+    await trigger.click();
+    await expect(setup.getByText("Setup complete")).toBeVisible();
 
     async function raceConfirmation(button: string, update: () => Promise<void>) {
       await page.goto("/dashboard/settings/pricing");
@@ -179,7 +193,7 @@ test("pilot admin can confirm setup, rehearse safely, and restore the checklist"
 test("staff cannot see the checklist or enter rehearsal mode", async ({ page }) => {
   await signIn(page, process.env.E2E_MARINA_STAFF_EMAIL!);
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Marina setup" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Marina setup" })).toHaveCount(0);
   await page.goto(rehearsalPath);
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
   await page.goto("/dashboard/bookings/new");
