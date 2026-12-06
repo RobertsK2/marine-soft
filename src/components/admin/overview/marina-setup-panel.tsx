@@ -2,18 +2,10 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronRight, X } from "lucide-react";
-import Link from "next/link";
+import { GuardedLink as Link } from "@/components/dashboard-navigation";
 import { useId, useState, type ReactNode } from "react";
 import type { marinaSetupSteps } from "@/domain/onboarding/model";
 import styles from "./marina-setup.module.css";
-
-const descriptions: Partial<Record<string, string>> = {
-  "/dashboard/settings/general": "Add your marina details and public description.",
-  "/dashboard/berths": "Add at least one berth to your inventory.",
-  "/dashboard/settings/pricing": "Check your seasonal rates and confirm pricing.",
-  "/dashboard/settings/pricing#payment-methods": "Choose how guests can pay for their stay.",
-  "/dashboard/bookings/new?mode=test": "Try a booking without reserving a berth.",
-};
 
 export function MarinaSetupPanel({ steps, children }: {
   steps: ReturnType<typeof marinaSetupSteps>;
@@ -67,7 +59,7 @@ export function MarinaSetupPanel({ steps, children }: {
                 </Popover.Close>
               </header>
               <ol className={styles.steps} role="list">
-                {steps.map(({ label, href, complete }, index) => (
+                {steps.map(({ label, href, description, complete }, index) => (
                   <li key={href}>
                     <Link href={href} className={styles.step} onNavigate={() => setOpen(false)}>
                       <span className={complete ? styles.check : styles.number} aria-hidden="true">
@@ -75,7 +67,7 @@ export function MarinaSetupPanel({ steps, children }: {
                       </span>
                       <span className={styles.stepText}>
                         <strong>{label}</strong>
-                        <span>{complete ? "Completed" : descriptions[href]}</span>
+                        <span>{complete ? "Completed" : description}</span>
                       </span>
                       <ChevronRight size={15} className={styles.chevron} aria-hidden="true" />
                     </Link>

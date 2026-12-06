@@ -739,6 +739,11 @@ export type Database = {
         };
         Returns: { outcome: string; updated_at: string | null }[];
       };
+      save_marina_pricing_settings: {
+        Args: { target_marina_id: string; pricing_version: string | null; methods_version: string;
+          original_configuration: Json; requested_configuration: Json; online: boolean; at_marina: boolean };
+        Returns: { updated_pricing: string; updated_methods: string }[];
+      };
       replace_marina_pricing_configuration: {
         Args: {
           target_marina_id: string;

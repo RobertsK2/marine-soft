@@ -28,7 +28,7 @@ export async function setChecklistDismissed(dismissed: boolean): Promise<SetupAc
       dismissed_at: dismissed ? new Date().toISOString() : null,
     });
     if (error) throw error;
-    revalidatePath("/dashboard");
+    revalidatePath("/dashboard", "layout");
     return { status: "success" };
   } catch (error) {
     captureServerError(error, { operation: "marina_onboarding_dismissal" });
@@ -63,8 +63,7 @@ export async function confirmSetup(
     if (data === "unauthorized") return { status: "error", message: "Verified marina admin access is required." };
     if (data !== "saved") throw new Error("Onboarding confirmation was not saved.");
 
-    revalidatePath("/dashboard");
-    revalidatePath("/dashboard/settings/pricing");
+    revalidatePath("/dashboard", "layout");
     return { status: "success" };
   } catch (error) {
     captureServerError(error, { operation: "marina_onboarding_confirmation" });
@@ -108,7 +107,7 @@ export async function createBookingRehearsal(
     if (data.outcome === "unauthorized") return { status: "error", message: "Verified marina admin access is required." };
     if (data.outcome !== "saved" || !data.rehearsal_id) throw new Error("Rehearsal ID was not returned.");
 
-    revalidatePath("/dashboard");
+    revalidatePath("/dashboard", "layout");
     return { status: "success", message: "Test booking completed. No capacity was reserved." };
   } catch (error) {
     captureServerError(error, { operation: "marina_onboarding_booking_rehearsal" });

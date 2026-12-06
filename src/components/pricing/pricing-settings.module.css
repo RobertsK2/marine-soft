@@ -1,4 +1,4 @@
-.shell :global(.app-placeholder) { padding: 0 32px 40px; }
+.shell.shell :global(.app-placeholder) { padding: 0 32px 40px; }
 .breadcrumb { display: flex; align-items: center; gap: 12px; min-height: 80px; margin: 0 -32px; padding: 0 32px; border-bottom: 1px solid #e0e7f0; background: white; font-size: 15px; }
 .breadcrumb a { color: #8395b0; }
 .breadcrumb span { color: #bbc7d7; }
@@ -24,13 +24,13 @@
 .shell :global(.pricing-config-form .pricing-config-card:last-child) { border-bottom: 0; }
 .shell :global(.pricing-config-form .pricing-config-card legend) { padding: 0; font-family: inherit; font-size: 13px; font-weight: 600; text-transform: none; }
 .shell :global(.pricing-config-form .pricing-config-card .berth-form-grid) { margin-top: 0; }
-.shell :global(.pricing-config-form .pricing-add) { position: absolute; top: 22px; right: 28px; margin: 0; border: 0; background: transparent; color: #0750ed; font-size: 12px; }
-.shell :global(.pricing-config-form .form-section:has(.pricing-add) .form-section-heading) { padding-right: 110px; }
+.shell :global(.pricing-config-form .pricing-add) { position: absolute; top: 0; right: 0; margin: 0; border: 0; background: transparent; color: #0750ed; font-size: 12px; }
+.shell :global(.pricing-config-form .pricing-subsection .form-section-heading) { padding-right: 110px; }
 .shell :global(.pricing-config-form .button) { text-transform: none; letter-spacing: 0; }
 .shell :global(.pricing-config-form .pricing-fee-row) { align-items: end; border: 0; border-bottom: 1px solid #edf1f6; padding: 16px 18px; }
 .shell :global(.pricing-config-form .pricing-fee-row:last-child) { border-bottom: 0; }
 .shell :global(.pricing-config-form .pricing-remove) { min-height: 34px; color: #8194af; font-size: 11px; }
-.shell :global(.pricing-config-form .form-section:nth-of-type(4)) { background: #fbfcfe; }
+.shell :global(.pricing-config-form .form-section:nth-of-type(2)) { background: #fbfcfe; }
 .shell :global(.pricing-config-form .form-actions) { display: flex; justify-content: flex-end; margin: 0; padding: 22px 40px; background: #f7f9fc; }
 .shell :global(.pricing-config-form .form-actions .button-primary) { min-height: 42px; padding: 10px 22px; border: 0; border-radius: 8px; background: #0750ed; color: white; font-size: 13px; font-weight: 600; }
 .shell :global(.pricing-config-form .pricing-snapshot-note) { margin: 0; padding: 14px 40px; border-top: 1px solid #edf1f6; background: #fbfcfe; }
@@ -53,8 +53,12 @@
 .shell :global(.pricing-config-form .pricing-config-card legend) { float: left; width: 100%; }
 .shell :global(.pricing-config-form .pricing-length-row) { min-width: 0; }
 .shell :global(.pricing-config-form .map-readonly-note) { margin: 0; padding: 18px; font-size: 13px; }
+@media (min-width: 761px) and (max-width: 1200px) {
+  .shell.shell :global(.app-placeholder) { padding-inline: 24px; }
+  .breadcrumb { margin-inline: -24px; padding-inline: 24px; }
+}
 @media (max-width: 760px) {
-  .shell :global(.app-placeholder) { padding: 0 16px 30px; }
+  .shell.shell :global(.app-placeholder) { padding: 0 16px 30px; }
   .breadcrumb { min-height: 60px; margin: 0 -16px; padding: 0 16px; }
   .heading { margin: 24px 0 20px; }
   .heading h1 { font-size: 26px; }
@@ -65,18 +69,14 @@
   .shell :global(.pricing-config-form .pricing-snapshot-note) { padding-inline: 18px; }
   .shell :global(.pricing-config-form .form-actions) { padding: 18px; }
   .shell :global(.pricing-config-form .pricing-add) { position: static; margin-top: 12px; }
-  .shell :global(.pricing-config-form .form-section:has(.pricing-add) .form-section-heading) { padding-right: 0; }
+  .shell :global(.pricing-config-form .pricing-subsection .form-section-heading) { padding-right: 0; }
   .shell :global(.pricing-row-summary) { flex-wrap: wrap; gap: 10px; }
   .shell :global(.pricing-row-summary .pricing-row-rate) { order: 3; flex-basis: 100%; text-align: left; }
   .shell :global(.pricing-config-form .form-actions) { flex-direction: row; }
   .shell :global(.pricing-config-form .form-actions .button) { width: auto; }
 }
-.shell :global(.payment-methods-settings) { margin-top: 24px; border: 1px solid #e0e7f0; border-radius: 14px; overflow: hidden; background: white; color: var(--navy); }
-.shell :global(.payment-methods-settings fieldset) { min-width: 0; margin: 0; padding: 24px 0 0; border: 0; }
-.shell :global(.payment-methods-settings legend) { float: left; width: 100%; padding: 0 40px; margin-bottom: 6px; font-size: 16px; font-weight: 650; line-height: 1.4; letter-spacing: -.2px; }
-.shell :global(.payment-methods-settings p) { margin: 0; color: #607593; font-size: 12px; line-height: 1.5; }
-.shell :global(.payment-methods-settings .payment-methods-help) { clear: both; padding: 0 40px; }
-.shell :global(.payment-methods-list) { padding: 8px 40px 12px; }
+.shell :global(.payment-methods-settings h2) { font-size: 18px; font-weight: 650; }
+.shell :global(.payment-methods-help) { color: #607593; font-size: 13px; margin: 4px 0; }
 .shell :global(.payment-method-row) { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 64px; padding: 12px 0; cursor: pointer; }
 .shell :global(.payment-method-row + .payment-method-row) { border-top: 1px solid #edf1f6; }
 .shell :global(.payment-method-copy) { min-width: 0; }
@@ -88,15 +88,16 @@
 .shell :global(.payment-method-row input:checked::before) { left: 20px; }
 .shell :global(.payment-method-row input:focus-visible) { outline: 2px solid var(--berthio-blue); outline-offset: 3px; }
 .shell :global(.payment-method-row input:disabled), .shell :global(.payment-methods-settings fieldset:disabled .payment-method-row) { cursor: wait; }
-.shell :global(.payment-methods-actions) { display: flex; justify-content: flex-end; padding: 16px 40px; border-top: 1px solid #edf1f6; background: #f7f9fc; }
-.shell :global(.payment-methods-actions .button) { min-height: 42px; padding: 10px 22px; border: 0; border-radius: 8px; background: #0750ed; color: white; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; }
-.shell :global(.payment-methods-actions .button:hover:not(:disabled)) { background: var(--berthio-blue-hover); }
-.shell :global(.payment-methods-actions .button:focus-visible) { outline-color: #0750ed; }
-.shell :global(.payment-methods-actions .button:disabled) { background: #8194af; cursor: wait; }
-.shell :global(.payment-methods-settings > p) { padding: 12px 40px; border-top: 1px solid #edf1f6; }
-.shell :global(.payment-methods-settings > [role="alert"]) { color: #b42318; }
-@media (max-width: 760px) {
-  .shell :global(.payment-methods-settings fieldset) { padding-top: 20px; }
-  .shell :global(.payment-methods-settings legend), .shell :global(.payment-methods-settings .payment-methods-help), .shell :global(.payment-methods-list), .shell :global(.payment-methods-actions), .shell :global(.payment-methods-settings > p) { padding-inline: 18px; }
-  .shell :global(.payment-method-row) { gap: 16px; }
-}
+.shell :global(.pricing-config-form) { overflow: clip; }
+.shell :global(.pricing-fields) { min-width: 0; border: 0; padding: 0; margin: 0; }
+.shell :global(.pricing-save-bar) { position: sticky; bottom: 0; z-index: 3; align-items: center; flex-wrap: wrap; border-top: 1px solid #dce5ef; }
+.shell :global(.pricing-save-bar strong) { margin-right: auto; font-size: 13px; }
+.leaveDialog { position: fixed; inset: 0; margin: auto; width: min(390px, calc(100vw - 32px)); padding: 24px; border: 1px solid #dce5ef; border-radius: 12px; }
+.leaveDialog::backdrop { background: #10243b66; }
+.leaveDialog h2 { font-size: 19px; }
+.leaveDialog p { margin: 12px 0 20px; }
+.leaveDialog button { padding: 9px 12px; border: 1px solid #dce5ef; border-radius: 6px; cursor: pointer; margin-right: 6px; }
+.leaveDialog button:first-of-type { background: #0750ed; color: white; }
+
+.shell :global(.pricing-subsection) { position: relative; margin-top: 24px; }
+.shell :global(.pricing-subsection h3) { margin: 0; font-size: 15px; font-weight: 600; }

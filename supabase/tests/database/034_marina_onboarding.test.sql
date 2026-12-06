@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(37);
 
 insert into auth.users (instance_id, id, aud, role, email)
 values
@@ -84,6 +84,46 @@ join public.marina_onboarding o on o.marina_id = m.id
 where m.id = 'd1000000-0000-4000-8000-000000000001';
 grant select on setup_fixture to authenticated, service_role;
 
+-- Inject a failure at the final write, after both settings writes have run.
+create function pg_temp.reject_progress() returns trigger language plpgsql as $$
+begin raise exception 'test rollback'; end $$;
+create trigger reject_progress before insert on public.marina_onboarding
+for each row execute function pg_temp.reject_progress();
+set local role authenticated;
+select throws_ok($$select public.save_marina_pricing_settings('e1000000-0000-4000-8000-000000000002',
+ null, now(),null,'{}',true,false)$$,'42501',null,'cross-marina saves denied');
+select throws_ok($$select public.save_marina_pricing_settings(id,pricing_version,payments_version,
+ pricing,pricing,false,false) from setup_fixture$$,'22023',null,'requires accepted method');
+select throws_ok($$select public.save_marina_pricing_settings(id,pricing_version,payments_version,
+ pricing,pricing || '{"seasons":[]}',true,true) from setup_fixture$$,'22023',null,'requires complete pricing');
+select throws_ok($$select public.save_marina_pricing_settings(id,pricing_version,payments_version,
+ pricing,pricing || '{"taxRateBps":123}',true,true) from setup_fixture$$,'P0001','test rollback','late error aborts save');
+reset role;
+select ok((select private.pricing_configuration_snapshot(f.id) = f.pricing and m.updated_at = f.payments_version
+ and jsonb_build_object('online', m.accepts_online_payment, 'atMarina', m.accepts_pay_at_marina) = f.payment_methods
+ and c.updated_at = f.pricing_version and o.pricing_reviewed_at is null and o.payments_reviewed_at is null
+ from setup_fixture f join public.marinas m on m.id=f.id join public.marina_pricing_configs c on c.marina_id=f.id
+ join public.marina_onboarding o on o.marina_id=f.id),'both settings and progress roll back');
+drop trigger reject_progress on public.marina_onboarding;
+savepoint direct_rate_edit;
+update public.pricing_season_meter_rates set nightly_rate_per_meter_minor = nightly_rate_per_meter_minor + 1
+where marina_id = (select id from setup_fixture);
+set local role authenticated;
+select throws_ok($$select public.save_marina_pricing_settings(id,pricing_version,payments_version,
+ pricing,pricing,true,false) from setup_fixture$$,'PT409',null,'changed child rates conflict even with matching versions');
+rollback to direct_rate_edit;
+savepoint unified_save;
+set local role authenticated;
+select lives_ok($$select public.save_marina_pricing_settings(id,pricing_version,payments_version,
+ pricing,pricing || '{"taxRateBps":123}',true,true) from setup_fixture$$,'unified save succeeds');
+select ok((select c.tax_rate_bps=123 and m.accepts_online_payment and m.accepts_pay_at_marina
+ and o.pricing_reviewed_by=f.actor_id and o.payments_reviewed_by=f.actor_id and o.rehearsal_id=f.rehearsal_id
+ and o.dismissed_at=f.dismissed_at from setup_fixture f join public.marinas m on m.id=f.id
+ join public.marina_pricing_configs c on c.marina_id=f.id join public.marina_onboarding o on o.marina_id=f.id),
+ 'settings and both milestones persisted');
+select throws_ok($$select public.save_marina_pricing_settings(id,pricing_version,payments_version,
+ pricing,pricing,true,false) from setup_fixture$$,'PT409',null,'second editor cannot overwrite winning save');
+rollback to unified_save;
 set local role service_role;
 select is((select public.confirm_marina_onboarding_step(
   'e1000000-0000-4000-8000-000000000002', actor_id, 'payments', payments_version, payment_methods) from setup_fixture),
@@ -115,9 +155,9 @@ select ok((select o.pricing_reviewed_at is not null and o.payments_reviewed_at i
 update public.pricing_season_meter_rates set nightly_rate_per_meter_minor = nightly_rate_per_meter_minor + 1
 where season_id = (select id from public.pricing_seasons
   where marina_id = (select id from setup_fixture) and starts_on = date '2026-01-01');
-select ok((select o.pricing_reviewed_at is null and o.pricing_reviewed_by is null and o.payments_reviewed_at is not null
+select ok((select o.pricing_reviewed_at is not null and o.pricing_reviewed_by is not null and o.payments_reviewed_at is not null
   from public.marina_onboarding o join setup_fixture f on o.marina_id = f.id),
-  'a direct rate edit invalidates only pricing');
+  'a direct rate edit preserves completion');
 
 set local role service_role;
 select is((select public.confirm_marina_onboarding_step(f.id, f.actor_id, 'pricing', c.updated_at, f.pricing)
@@ -133,7 +173,7 @@ select is((select public.confirm_marina_onboarding_step(f.id, f.actor_id, 'payme
   from setup_fixture f join public.marinas m on m.id = f.id),
   'stale', 'a stale payment snapshot is rejected even with the current parent timestamp');
 reset role;
-select ok((select o.payments_reviewed_at is null and o.payments_reviewed_by is null and o.pricing_reviewed_at is not null
+select ok((select o.payments_reviewed_at is not null and o.payments_reviewed_by is not null and o.pricing_reviewed_at is not null
   and o.dismissed_at = f.dismissed_at and o.rehearsal_id = f.rehearsal_id
   from public.marina_onboarding o join setup_fixture f on o.marina_id = f.id),
   'payment changes preserve pricing, dismissal and rehearsal progress');
@@ -150,10 +190,10 @@ select is((select r.outcome from setup_fixture f join public.marina_pricing_conf
   cross join lateral public.replace_marina_pricing_configuration(f.id, c.updated_at, f.pricing) r),
   'updated', 'the normal pricing RPC applies a material rate change');
 reset role;
-select ok((select o.pricing_reviewed_at is null and o.pricing_reviewed_by is null and o.payments_reviewed_at is not null
+select ok((select o.pricing_reviewed_at is not null and o.pricing_reviewed_by is not null and o.payments_reviewed_at is not null
   and o.dismissed_at = f.dismissed_at and o.rehearsal_id = f.rehearsal_id
   from public.marina_onboarding o join setup_fixture f on o.marina_id = f.id),
-  'the normal pricing save clears only pricing progress');
+  'the normal pricing save preserves completed progress');
 
 select * from finish();
 rollback;

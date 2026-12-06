@@ -1,17 +1,15 @@
-import { createElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import PricingSettingsPage from "@/app/dashboard/settings/pricing/page";
 import { getOnboardingProgress } from "@/domain/onboarding/repository";
 
-vi.mock("@/app/dashboard/settings/pricing/actions", () => ({ updatePricingConfigurationAction: vi.fn() }));
-vi.mock("@/app/dashboard/onboarding-actions", () => ({ confirmSetup: vi.fn() }));
-vi.mock("@/components/app-shell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
-vi.mock("@/components/admin/overview/setup-action-form", () => ({
-  SetupActionForm: ({ label }: { label: string }) => createElement("button", null, label),
+vi.mock("@/app/dashboard/settings/pricing/actions", () => ({ savePricingSettings: vi.fn() }));
+vi.mock("@/components/dashboard-navigation", () => ({
+  GuardedLink: ({ children }: { children: ReactNode }) => children,
+  useDirtyNavigation: vi.fn(),
 }));
-vi.mock("@/components/pricing/pricing-configuration-form", () => ({ PricingConfigurationForm: () => createElement("div", null, "Pricing editor") }));
-vi.mock("@/components/pricing/payment-methods-form", () => ({ PaymentMethodsForm: () => createElement("div", null, "Payment methods editor") }));
+vi.mock("@/components/app-shell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/domain/pricing/repository", () => ({ loadPricingConfiguration: async () => null }));
 vi.mock("@/domain/onboarding/repository", () => ({ getOnboardingProgress: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({
@@ -29,20 +27,12 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-it("keeps settings editable and reports unknown setup status without exposing the error", async () => {
-  vi.mocked(getOnboardingProgress).mockRejectedValue(new Error("private diagnostic detail"));
+it("renders one pricing editor independent of onboarding status", async () => {
   const html = renderToStaticMarkup(await PricingSettingsPage());
-  expect(html).toContain('role="alert"');
-  expect(html).toContain("Marina setup status could not be loaded.");
-  expect(html).toContain("Pricing editor");
-  expect(html).toContain("Payment methods editor");
-  expect(html).not.toMatch(/private diagnostic detail|review confirmed|Confirm pricing reviewed|Confirm payment methods reviewed/);
-});
-
-it("treats a successful read with no progress row as unconfirmed", async () => {
-  vi.mocked(getOnboardingProgress).mockResolvedValue(null);
-  const html = renderToStaticMarkup(await PricingSettingsPage());
-  expect(html).toContain("Confirm pricing reviewed");
-  expect(html).toContain("Confirm payment methods reviewed");
-  expect(html).not.toContain('role="alert"');
+  expect(html.match(/<form\b/g)).toHaveLength(1);
+  expect(html.match(/type="submit"/g)).toHaveLength(1);
+  expect(html).toContain("Accepted payment methods");
+  expect(html).toContain("Save changes");
+  expect(html).not.toMatch(/Confirm pricing reviewed|Confirm payment methods reviewed|Unsaved changes/);
+  expect(getOnboardingProgress).not.toHaveBeenCalled();
 });

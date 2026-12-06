@@ -5,7 +5,7 @@ const password = process.env.E2E_MARINA_PASSWORD;
 
 async function login(page: import("@playwright/test").Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Work Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password!);
   await page.getByRole("button", { name: "Sign In" }).click();
   await completeAdminMfa(page);
@@ -28,13 +28,13 @@ test.describe("pricing configuration admin", () => {
     try {
       await taxMode.selectOption(changedMode);
       await page.getByRole("button", { name: "Save Changes" }).click();
-      await expect(page.getByRole("status")).toContainText("Existing booking snapshots were not changed");
+      await expect(page.locator(".pricing-config-form").getByRole("status")).toHaveText("Changes saved");
       await expect(page.getByLabel("VAT / tax mode")).toHaveValue(changedMode);
     } finally {
       await page.goto("/dashboard/settings/pricing");
       await page.getByLabel("VAT / tax mode").selectOption(originalMode);
       await page.getByRole("button", { name: "Save Changes" }).click();
-      await expect(page.getByRole("status")).toContainText("Pricing configuration updated");
+      await expect(page.locator(".pricing-config-form").getByRole("status")).toHaveText("Changes saved");
     }
   });
 

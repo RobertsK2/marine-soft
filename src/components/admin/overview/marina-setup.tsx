@@ -1,5 +1,5 @@
 import { setChecklistDismissed } from "@/app/dashboard/onboarding-actions";
-import { listBerths } from "@/domain/berths/repository";
+import { countBerths } from "@/domain/berths/repository";
 import { getMarinaProfile } from "@/domain/marina-profile/repository";
 import { marinaSetupSteps } from "@/domain/onboarding/model";
 import { getOnboardingProgress } from "@/domain/onboarding/repository";
@@ -14,13 +14,13 @@ export async function MarinaSetup({ marinaId }: { marinaId: string }) {
   const data = await Promise.all([
     getMarinaProfile(supabase, marinaId),
     getOnboardingProgress(supabase, marinaId),
-    listBerths(supabase, marinaId),
+    countBerths(supabase, marinaId),
   ]).catch((error: unknown) => {
     captureServerError(error, { operation: "marina_onboarding_read" });
     return null;
   });
   if (!data) return <p className={styles.sidebarStatus} role="status">Marina setup could not be loaded.</p>;
-  const [profile, progress, berths] = data;
+  const [profile, progress, berthCount] = data;
 
   if (progress?.dismissed_at) {
     return (
@@ -30,7 +30,7 @@ export async function MarinaSetup({ marinaId }: { marinaId: string }) {
     );
   }
   return (
-    <MarinaSetupPanel steps={marinaSetupSteps(profile, berths.length, progress)}>
+    <MarinaSetupPanel steps={marinaSetupSteps(profile, berthCount, progress)}>
       <SetupActionForm action={setChecklistDismissed.bind(null, true)} label="Dismiss checklist" />
     </MarinaSetupPanel>
   );

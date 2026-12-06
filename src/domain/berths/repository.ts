@@ -62,6 +62,18 @@ export async function listBerthCodes(
   return data.map((berth) => berth.code);
 }
 
+export async function countBerths(supabase: SupabaseClient<Database>, marinaId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from("berths")
+    .select("id", { count: "exact", head: true })
+    .eq("marina_id", marinaId);
+
+  if (error || count === null) {
+    throw new BerthRepositoryError("Unable to count berths.", error?.code, { cause: error });
+  }
+  return count;
+}
+
 export async function importBerths(
   supabase: SupabaseClient<Database>,
   marinaId: string,

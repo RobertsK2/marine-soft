@@ -47,6 +47,7 @@ test("pilot admin can confirm setup, rehearse safely, and restore the checklist"
   expect(progress.error).toBeNull();
   expect(progress.data?.rehearsal_id ?? null).toBeNull();
 
+  await db.from("marina_onboarding").update({ pricing_reviewed_at: null, pricing_reviewed_by: null, payments_reviewed_at: null, payments_reviewed_by: null }).eq("marina_id", marinaA);
   try {
     await signIn(page, process.env.E2E_MARINA_EMAIL!);
     const sidebar = page.getByRole("banner").filter({ has: page.getByRole("navigation", { name: "Marina administration" }) });
@@ -68,13 +69,10 @@ test("pilot admin can confirm setup, rehearse safely, and restore the checklist"
 
     await setup.getByRole("link", { name: /^Review pricing/ }).click();
     await expect(setup).toHaveCount(0);
-    await page.getByRole("button", { name: "Confirm pricing reviewed" }).click();
-    await expect(page.getByText("Pricing review confirmed.")).toBeVisible();
-    await expect(trigger).toContainText("3/5");
-    await trigger.click();
-    await setup.getByRole("link", { name: /^Configure payments/ }).click();
-    await page.getByRole("button", { name: "Confirm payment methods reviewed" }).click();
-    await expect(page.getByText("Payment methods review confirmed.")).toBeVisible();
+    const vat = page.getByLabel("VAT percentage (%)");
+    const initialVat = await vat.inputValue();
+    await vat.fill(initialVat === "1" ? "2" : "1");
+    await page.getByRole("button", { name: "Save changes" }).click();
     await expect(trigger).toContainText("4/5");
     await trigger.click();
 
@@ -117,69 +115,12 @@ test("pilot admin can confirm setup, rehearse safely, and restore the checklist"
     await trigger.click();
     await expect(setup.getByText("Setup complete")).toBeVisible();
 
-    async function raceConfirmation(button: string, update: () => Promise<void>) {
-      await page.goto("/dashboard/settings/pricing");
-      await expect(page.getByRole("button", { name: button })).toBeVisible();
-      const response = page.waitForResponse((response) =>
-        response.request().method() === "POST" && response.request().headers()["next-action"] !== undefined);
-      const [confirmation] = await Promise.all([
-        response,
-        page.getByRole("button", { name: button }).click(),
-        update(),
-      ]);
-      expect(confirmation.ok()).toBe(true);
-      expect(await confirmation.finished()).toBeNull();
-    }
-
-    await test.step("a racing price edit leaves pricing unconfirmed", async () => {
-      const { data: rate, error } = await db.from("pricing_season_meter_rates")
-        .select("season_id, nightly_rate_per_meter_minor").eq("marina_id", marinaA).limit(1).single();
-      if (error) throw error;
-      const setRate = async (nightlyRate: number) => {
-        const { error } = await db.from("pricing_season_meter_rates")
-          .update({ nightly_rate_per_meter_minor: nightlyRate }).eq("season_id", rate.season_id);
-        expect(error).toBeNull();
-      };
-      try {
-        await setRate(rate.nightly_rate_per_meter_minor + 1);
-        await raceConfirmation("Confirm pricing reviewed", () => setRate(rate.nightly_rate_per_meter_minor + 2));
-        const { data, error } = await readProgress();
-        expect(error).toBeNull();
-        expect(data?.pricing_reviewed_at).toBeNull();
-        expect(data?.payments_reviewed_at).toBe(saved.data?.payments_reviewed_at);
-        expect(data?.rehearsal_id).toBe(saved.data?.rehearsal_id);
-      } finally {
-        await setRate(rate.nightly_rate_per_meter_minor);
-      }
-    });
-
-    await test.step("a racing payment-method edit leaves payments unconfirmed", async () => {
-      await page.goto("/dashboard/settings/pricing");
-      await page.getByRole("button", { name: "Confirm pricing reviewed" }).click();
-      await expect(page.getByText("Pricing review confirmed.")).toBeVisible();
-      const reconfirmed = await readProgress();
-      expect(reconfirmed.error).toBeNull();
-      expect(reconfirmed.data?.pricing_reviewed_at).toBeTruthy();
-
-      const { data: methods, error } = await db.from("marinas")
-        .select("accepts_online_payment, accepts_pay_at_marina").eq("id", marinaA).single();
-      if (error) throw error;
-      const setMethods = async (settings: typeof methods) => {
-        const { error } = await db.from("marinas").update(settings).eq("id", marinaA);
-        expect(error).toBeNull();
-      };
-      try {
-        await setMethods({ accepts_online_payment: !methods.accepts_online_payment, accepts_pay_at_marina: true });
-        await raceConfirmation("Confirm payment methods reviewed", () => setMethods(methods));
-        const { data, error } = await readProgress();
-        expect(error).toBeNull();
-        expect(data?.payments_reviewed_at).toBeNull();
-        expect(data?.pricing_reviewed_at).toBe(reconfirmed.data?.pricing_reviewed_at);
-        expect(data?.rehearsal_id).toBe(saved.data?.rehearsal_id);
-      } finally {
-        await setMethods(methods);
-      }
-    });
+    await page.goto("/dashboard/settings/pricing");
+    await vat.fill(initialVat);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Changes saved")).toBeVisible();
+    expect((await readProgress()).data?.pricing_reviewed_at).toBe(saved.data?.pricing_reviewed_at);
+    expect((await readProgress()).data?.payments_reviewed_at).toBe(saved.data?.payments_reviewed_at);
   } finally {
     // Preserve the fixture for the other browser project.
     const { error } = await db.from("marina_onboarding").update({

@@ -53,8 +53,7 @@ it("passes the exact reviewed version and server-resolved tenant to the RPC", as
     expected_updated_at: version,
     expected_configuration: methods,
   });
-  expect(revalidatePath).toHaveBeenCalledWith("/dashboard");
-  expect(revalidatePath).toHaveBeenCalledWith("/dashboard/settings/pricing");
+  expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/dashboard", "layout");
 });
 
 it("reports a stale confirmation without reporting success or refreshing setup", async () => {

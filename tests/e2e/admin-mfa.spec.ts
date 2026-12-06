@@ -97,7 +97,13 @@ test("marina admin enrolls MFA before dashboard access and keeps AAL2 after refr
   await page.reload();
   await expect(page.getByRole("heading", { name: /Pricing/i }).first()).toBeVisible();
   if (testInfo.project.name === "mobile") return;
+  const vat = page.getByLabel("VAT percentage (%)");
+  const initial = await vat.inputValue();
+  await vat.fill(initial === "10" ? "11" : "10");
   // Exercise the protected action with Marina B's existing configuration.
   await page.getByRole("button", { name: "Save Changes" }).click();
-  await expect(page.getByRole("status")).toContainText("Pricing configuration updated");
+  await expect(page.getByRole("status")).toContainText("Changes saved");
+  await vat.fill(initial);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved")).toBeVisible();
 });

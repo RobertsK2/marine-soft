@@ -2,7 +2,7 @@
 
 import { Anchor, Banknote, CalendarDays, LayoutDashboard, LogOut, Map, Rows3, Settings } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { DashboardNavigation, GuardedLink as Link, useDashboardNavigation } from "./dashboard-navigation";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { logoutAction } from "@/app/auth/actions";
@@ -18,14 +18,15 @@ export function AdminFrame({ context, children, marinaSetup }: {
   marinaSetup?: ReactNode;
 }) {
   const pathname = usePathname();
-  return <div className={`app-shell admin-layout ${shellStyles.overview}${pathname === "/dashboard/berths" ? ` ${inventoryStyles.shell}` : ""}`}>
+  return <DashboardNavigation><div className={`app-shell admin-layout ${shellStyles.overview}${pathname === "/dashboard/berths" ? ` ${inventoryStyles.shell}` : ""}`}>
     <AdminSidebar context={context} marinaSetup={marinaSetup} />
     <div className="admin-content">{children}</div>
-  </div>;
+  </div></DashboardNavigation>;
 }
 
 function AdminSidebar({ context, marinaSetup }: { context: SidebarContext; marinaSetup?: ReactNode }) {
   const pathname = usePathname();
+  const { block } = useDashboardNavigation();
   const activePage = pathname.startsWith("/dashboard/settings") || pathname.startsWith("/dashboard/audit") ? "settings"
     : pathname.startsWith("/dashboard/bookings") ? "bookings"
     : pathname.startsWith("/dashboard/berths") ? "berths"
@@ -68,7 +69,10 @@ function AdminSidebar({ context, marinaSetup }: { context: SidebarContext; marin
           {marinaSetup}
           {context ? <div className="overview-tenant"><Anchor size={22} aria-hidden="true" /><span>{context.marinaName}<small>{context.organizationName}</small></span></div> : null}
           {context ? <span>{context.email ?? "Marina user"}</span> : null}
-          <form action={logoutAction}>
+          <form action={logoutAction} onSubmit={event => {
+            const form = event.currentTarget;
+            if (block(() => form.requestSubmit())) event.preventDefault();
+          }}>
             <button className="button button-quiet" type="submit">
               <LogOut size={16} aria-hidden="true" />
               Log out
