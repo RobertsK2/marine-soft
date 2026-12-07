@@ -30,9 +30,9 @@ vi.mock("@/lib/supabase/server", () => ({
 it("renders one pricing editor independent of onboarding status", async () => {
   const html = renderToStaticMarkup(await PricingSettingsPage());
   expect(html.match(/<form\b/g)).toHaveLength(1);
-  expect(html.match(/type="submit"/g)).toHaveLength(1);
+  expect(html.match(/type="submit"/g)).toBeNull();
   expect(html).toContain("Accepted payment methods");
-  expect(html).toContain("Save changes");
+  expect(html).not.toContain("Save changes");
   expect(html).not.toMatch(/Confirm pricing reviewed|Confirm payment methods reviewed|Unsaved changes/);
   expect(getOnboardingProgress).not.toHaveBeenCalled();
 });

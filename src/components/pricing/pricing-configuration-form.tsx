@@ -1,10 +1,10 @@
 "use client";
 
-import { LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
+import { CircleAlert, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { useDirtyNavigation } from "@/components/dashboard-navigation";
 import { PaymentMethods } from "./payment-methods-form";
 import { savePricingSettings } from "@/app/dashboard/settings/pricing/actions";
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type {
   PricingConfigurationActionState,
   MandatoryFee,
@@ -59,6 +59,11 @@ export function PricingConfigurationForm(props: {
 
   const dirty = serialized !== JSON.stringify(baseline.initialConfiguration)
     || online !== baseline.online || atMarina !== baseline.atMarina;
+  useEffect(() => {
+    if (state.status !== "success") return;
+    const timeout = window.setTimeout(() => setState(initialState), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [state]);
   const discard = useCallback(() => {
     setConfiguration(baseline.initialConfiguration);
     setOnline(baseline.online);
@@ -213,17 +218,17 @@ export function PricingConfigurationForm(props: {
         <PaymentMethods online={online} atMarina={atMarina} setOnline={setOnline} setAtMarina={setAtMarina} />
       </fieldset>
       {state.fieldErrors?.configuration ? <p className="form-message form-error" role="alert">{state.fieldErrors.configuration}</p> : null}
-      {state.message && (state.status !== "success" || !dirty) ? <p className={`form-message ${state.status === "success" ? "form-success" : "form-error"}`} role={state.status === "success" ? "status" : "alert"}>{state.message}</p> : null}
+      {state.message && (state.status !== "success" || !dirty) ? <p className={state.status === "success" ? "pricing-save-success" : "form-message form-error"} role={state.status === "success" ? "status" : "alert"}>{state.message}</p> : null}
       <p className="pricing-snapshot-note">Pricing changes apply to new booking quotes. Existing booking price snapshots remain unchanged.</p>
-      <div className={dirty ? "form-actions pricing-save-bar" : "form-actions"}>
-        {dirty && <>
-          <strong>Unsaved changes</strong>
+      {(dirty || pending) && <div className="form-actions pricing-save-bar">
+        <span className="pricing-unsaved-label"><CircleAlert size={16} aria-hidden="true" />Unsaved changes</span>
+        <div className="pricing-save-buttons">
           <button className="button button-quiet" type="button" disabled={pending} onClick={discard}>Discard</button>
-        </>}
-        <button className="button button-primary" type="submit" disabled={!hydrated || pending}>
-          {pending && <LoaderCircle size={16} aria-hidden="true" />}{pending ? "Saving..." : "Save changes"}
-        </button>
-      </div>
+          <button className="button button-primary" type="submit" disabled={!hydrated || pending}>
+            {pending && <LoaderCircle size={16} aria-hidden="true" />}{pending ? "Saving…" : "Save changes"}
+          </button>
+        </div>
+      </div>}
     </form>
   );
 }
