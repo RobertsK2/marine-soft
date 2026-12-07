@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-picker/date-input";
 import { LoaderCircle } from "lucide-react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
@@ -56,7 +57,7 @@ export function BookingChangeForm({
           ] as const).map(([name, label, type, value]) => (
             <div className="form-field" key={name}>
               <label htmlFor={`edit-${name}`}>{label}</label>
-              <input aria-describedby={describedBy(errors, name)} aria-invalid={Boolean(errors?.[name])} defaultValue={value} id={`edit-${name}`} name={name} required={type !== "time" || booking.source === "manual"} type={type} />
+              {type === "date" ? (<DateInput label={label} aria-describedby={describedBy(errors, name)} aria-invalid={Boolean(errors?.[name])} defaultValue={value} id={`edit-${name}`} name={name} required />) : (<input aria-describedby={describedBy(errors, name)} aria-invalid={Boolean(errors?.[name])} defaultValue={value} id={`edit-${name}`} name={name} required={type !== "time" || booking.source === "manual"} type={type} />)}
               <FieldError id={`edit-${name}-error`} message={errors?.[name]} />
             </div>
           ))}

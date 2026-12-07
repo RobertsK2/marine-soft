@@ -1,7 +1,7 @@
 import { completeAdminMfa, totp } from "./helpers/admin-mfa";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { shiftCalendarDay } from "../../src/components/public-booking/calendar-model";
+import { shiftCalendarDay } from "../../src/components/date-picker/calendar-model";
 
 const publicPricingPath = "/marina/e2e-pricing-marina";
 
@@ -382,7 +382,7 @@ test.describe("local Supabase marina auth", () => {
     for (const status of await page.locator("tbody .booking-status").allTextContents()) expect(status).toBe("Confirmed");
     await page.getByRole("button", { name: "Clear filters" }).click();
     await page.locator("summary").filter({ hasText: "Date range" }).click();
-    await page.getByLabel("Stay through").fill("1900-01-01");
+    await page.getByLabel("Stay through", { exact: true }).fill("1900-01-01");
     await expect(page.locator("tbody tr")).toHaveCount(0);
     await page.getByRole("button", { name: "Clear filters" }).click();
     await page.locator("summary").filter({ hasText: "Date range" }).click();
@@ -578,8 +578,8 @@ test.describe("local Supabase marina auth", () => {
     const departure = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + offset + 2));
     const isoDate = (value: Date) => value.toISOString().slice(0, 10);
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("14:00");
     await page.getByLabel("ETD").fill("10:00");
     await page.getByLabel("Customer name").fill(`Audit E2E ${Date.now()}`);
@@ -954,8 +954,8 @@ test.describe("local Supabase marina auth", () => {
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("14:00");
     await page.getByLabel("ETD").fill("10:00");
     await page.getByLabel("Customer name").fill(`Cancellation E2E ${Date.now()}`);
@@ -1017,8 +1017,8 @@ test.describe("local Supabase marina auth", () => {
     await completeAdminMfa(page);
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA", { exact: true }).fill("14:00");
     await page.getByLabel("ETD", { exact: true }).fill("10:00");
     await page.getByLabel("Customer name").fill(`Assignment E2E ${testInfo.project.name}`);
@@ -1113,8 +1113,8 @@ test.describe("local Supabase marina auth", () => {
     await completeAdminMfa(page);
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA", { exact: true }).fill("14:00");
     await page.getByLabel("ETD", { exact: true }).fill("10:00");
     await page.getByLabel("Customer name").fill(`Extension E2E ${testInfo.project.name}`);
@@ -1162,7 +1162,7 @@ test.describe("local Supabase marina auth", () => {
     expect(blockerAssignment.error).toBeNull();
 
     await page.locator("summary").filter({ hasText: "Extend stay / berth moves" }).click();
-    await page.getByLabel("New departure date").fill(isoDate(extendedDeparture));
+    await page.getByLabel("New departure date", { exact: true }).fill(isoDate(extendedDeparture));
     await page.getByRole("button", { name: "Preview extension" }).click();
     await expect(page.getByText(/berth A-02 cannot serve the added nights/i)).toBeVisible();
     await expect(page.getByText(`Move required after ${isoDate(departure)}`, { exact: true })).toBeVisible();
@@ -1215,8 +1215,8 @@ test.describe("local Supabase marina auth", () => {
     await page.goto("/dashboard/bookings");
     await expect(page.getByRole("heading", { name: "Bookings", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Create booking" }).click();
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA", { exact: true }).fill("14:00");
     await page.getByLabel("ETD", { exact: true }).fill("10:00");
     await page.getByLabel("Customer name").fill(guestName);
@@ -1254,8 +1254,8 @@ test.describe("local Supabase marina auth", () => {
     await expect(page.getByRole("row").filter({ hasText: guestName }).locator(".booking-status")).toHaveText("Checked in");
 
     await page.getByRole("link", { name: "Create booking" }).click();
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("16:00");
     await page.getByLabel("ETD").fill("08:00");
     await page.getByLabel("Customer name").fill("Scarce Large Berth Guest");
@@ -1273,8 +1273,8 @@ test.describe("local Supabase marina auth", () => {
 
     await page.getByRole("link", { name: "Back to bookings" }).click();
     await page.getByRole("link", { name: "Create booking" }).click();
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("17:00");
     await page.getByLabel("ETD").fill("09:00");
     await page.getByLabel("Customer name").fill("Competing Large Berth Guest");
@@ -1293,8 +1293,8 @@ test.describe("local Supabase marina auth", () => {
     )).toBeVisible();
 
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("15:00");
     await page.getByLabel("ETD").fill("09:00");
     await page.getByLabel("Customer name").fill("Oversize Vessel Guest");

@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-picker/date-input";
 import { Anchor, Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type InputHTMLAttributes } from "react";
@@ -27,7 +28,7 @@ function Field({ name, label, errors, value, onChange, ...props }: {
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "onChange" | "value">) {
   return <div className={styles.field}>
     <label htmlFor={name} data-required={props.required}>{label}</label>
-    <input {...props} id={name} name={name} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(errors?.[name])} aria-describedby={errors?.[name] ? `${name}-error` : undefined} />
+    {props.type === "date" ? (<DateInput {...props} defaultValue={undefined} min={props.min?.toString()} max={props.max?.toString()} label={label} id={name} name={name} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(errors?.[name])} aria-describedby={errors?.[name] ? `${name}-error` : undefined} />) : (<input {...props} id={name} name={name} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(errors?.[name])} aria-describedby={errors?.[name] ? `${name}-error` : undefined} />)}
     {errors?.[name] ? <p className={styles.fieldError} id={`${name}-error`}>{errors[name]}</p> : null}
   </div>;
 }

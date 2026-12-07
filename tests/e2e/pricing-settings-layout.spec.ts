@@ -24,7 +24,7 @@ test("pricing rows, percentage conversion, save version and responsive layout", 
   await page.getByRole("button", { name: "Add season", exact: true }).click();
   const season = page.locator('[aria-labelledby="pricing-seasons-heading"] details').last();
   await season.getByLabel("Name", { exact: true }).fill("Test season");
-  await expect(season.getByLabel("Starts on")).toBeVisible();
+  await expect(season.getByLabel("Starts on", { exact: true })).toBeVisible();
   await season.getByRole("button", { name: "Remove season", exact: true }).click();
   await page.getByRole("button", { name: "Add Fee", exact: true }).click();
   const fee = page.locator('[aria-labelledby="pricing-fees-heading"] details').last();

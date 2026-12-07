@@ -1,5 +1,7 @@
 "use client";
 
+import { DateInput } from "@/components/date-picker/date-input";
+
 import { Info, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useMemo, useState, useSyncExternalStore, type SetStateAction } from "react";
@@ -142,8 +144,8 @@ export function CancellationPolicyForm({
       <section className="form-section" aria-labelledby="cancellation-preview-heading">
         <div className="form-section-heading"><h2 id="cancellation-preview-heading">Policy Preview</h2><p>Test the current tiers using whole calendar days before arrival.</p></div>
         <div className={styles.preview}>
-          <div className="form-field"><label htmlFor="preview-arrival">Arrival date</label><input disabled={!hydrated} id="preview-arrival" type="date" value={arrivalDate} onChange={(event) => setArrivalDate(event.target.value)} /></div>
-          <div className="form-field"><label htmlFor="preview-cancellation">Cancellation date</label><input disabled={!hydrated} id="preview-cancellation" type="date" value={cancellationDate} onChange={(event) => setCancellationDate(event.target.value)} /></div>
+          <div className="form-field"><label htmlFor="preview-arrival">Arrival date</label><DateInput disabled={!hydrated} id="preview-arrival" label="Arrival date" value={arrivalDate} onChange={(event) => setArrivalDate(event.target.value)} /></div>
+          <div className="form-field"><label htmlFor="preview-cancellation">Cancellation date</label><DateInput disabled={!hydrated} id="preview-cancellation" label="Cancellation date" value={cancellationDate} onChange={(event) => setCancellationDate(event.target.value)} /></div>
           <div className={styles.previewResult} aria-live="polite"><span>Applicable refund</span><strong>{preview ? `${preview.refundPercent}%` : "—"}</strong><p>{!validation.success ? "Resolve the policy errors to preview." : preview ? `${daysBeforeArrival} days before arrival · ${preview.policyCode.replaceAll("_", " ")}` : "Choose both dates to preview."}</p></div>
         </div>
       </section>

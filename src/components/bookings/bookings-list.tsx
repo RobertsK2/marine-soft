@@ -1,5 +1,7 @@
 "use client";
 
+import { DateInput } from "@/components/date-picker/date-input";
+
 import { useState, useTransition } from "react";
 import { CalendarDays, ChevronDown, ListFilter, Plus, Search } from "lucide-react";
 import Link from "next/link";
@@ -31,7 +33,7 @@ export function BookingsList({ rows, sort = "newest" }: { rows: BookingListRow[]
         <option value="">All statuses</option><option value="confirmed">Confirmed</option><option value="checked_in">Checked in</option><option value="checked_out">Checked out</option><option value="cancelled">Cancelled</option>
       </select>
       <details className={styles.filterMenu}><summary><CalendarDays size={14} aria-hidden="true" />Date range{filters.from || filters.to ? " •" : ""}<ChevronDown size={14} aria-hidden="true" /></summary>
-        <div><label>Stay from<input type="date" value={filters.from} max={filters.to || undefined} onChange={(event) => update("from", event.target.value)} /></label><label>Stay through<input type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => update("to", event.target.value)} /></label><small>Shows stays overlapping these dates.</small></div>
+        <div><label>Stay from<DateInput label="Stay from" value={filters.from} max={filters.to || undefined} onChange={(event) => update("from", event.target.value)} /></label><label>Stay through<DateInput label="Stay through" value={filters.to} min={filters.from || undefined} onChange={(event) => update("to", event.target.value)} /></label><small>Shows stays overlapping these dates.</small></div>
       </details>
       <details className={`${styles.filterMenu} ${styles.more}`}><summary><ListFilter size={14} aria-hidden="true" />More filters{filters.source || filters.payment ? " •" : ""}<ChevronDown size={14} aria-hidden="true" /></summary>
         <div><label>Booking source<select value={filters.source} onChange={(event) => update("source", event.target.value)}><option value="">All sources</option><option value="manual">Manual</option><option value="online">Online</option></select></label><label>Payment filter<select value={filters.payment} onChange={(event) => update("payment", event.target.value)}><option value="">All payments</option><option value="paid">Paid</option><option value="unpaid">Unpaid or balance due</option></select></label></div>

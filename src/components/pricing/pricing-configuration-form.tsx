@@ -1,5 +1,7 @@
 "use client";
 
+import { DateInput } from "@/components/date-picker/date-input";
+
 import { CircleAlert, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { useDirtyNavigation } from "@/components/dashboard-navigation";
 import { PaymentMethods } from "./payment-methods-form";
@@ -154,8 +156,8 @@ export function PricingConfigurationForm(props: {
                   <legend>Edit season {seasonIndex + 1}</legend>
                   <div className="berth-form-grid berth-form-grid-three">
                     <div className="form-field"><label htmlFor={`season-${seasonIndex}-name`}>Name</label><input id={`season-${seasonIndex}-name`} maxLength={80} required value={season.name} onChange={(event) => setConfiguration((current) => ({ ...current, seasons: current.seasons.map((item, index) => index === seasonIndex ? { ...item, name: event.target.value } : item) }))} /></div>
-                    <div className="form-field"><label htmlFor={`season-${seasonIndex}-starts`}>Starts on</label><input id={`season-${seasonIndex}-starts`} required type="date" value={season.startsOn} onChange={(event) => setConfiguration((current) => ({ ...current, seasons: current.seasons.map((item, index) => index === seasonIndex ? { ...item, startsOn: event.target.value } : item) }))} /></div>
-                    <div className="form-field"><label htmlFor={`season-${seasonIndex}-ends`}>Ends on (exclusive)</label><input id={`season-${seasonIndex}-ends`} required type="date" value={season.endsOn} onChange={(event) => setConfiguration((current) => ({ ...current, seasons: current.seasons.map((item, index) => index === seasonIndex ? { ...item, endsOn: event.target.value } : item) }))} /></div>
+                    <div className="form-field"><label htmlFor={`season-${seasonIndex}-starts`}>Starts on</label><DateInput id={`season-${seasonIndex}-starts`} required label="Starts on" value={season.startsOn} onChange={(event) => setConfiguration((current) => ({ ...current, seasons: current.seasons.map((item, index) => index === seasonIndex ? { ...item, startsOn: event.target.value } : item) }))} /></div>
+                    <div className="form-field"><label htmlFor={`season-${seasonIndex}-ends`}>Ends on (exclusive)</label><DateInput id={`season-${seasonIndex}-ends`} required label="Ends on (exclusive)" value={season.endsOn} onChange={(event) => setConfiguration((current) => ({ ...current, seasons: current.seasons.map((item, index) => index === seasonIndex ? { ...item, endsOn: event.target.value } : item) }))} /></div>
                   </div>
                   {configuration.model === "per_meter" ? (
                     <div className="form-field pricing-rate-field"><label htmlFor={`season-${seasonIndex}-meter-rate`}>Nightly rate per meter / minor units</label><input id={`season-${seasonIndex}-meter-rate`} min={0} step={1} type="number" value={numericInput(season.meterRateMinor ?? 0)} onChange={(event) => setConfiguration((current) => ({ ...current, seasons: current.seasons.map((item, index) => index === seasonIndex ? { ...item, meterRateMinor: event.target.valueAsNumber } : item) }))} /></div>

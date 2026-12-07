@@ -18,15 +18,15 @@ test("manual booking waits for hydration before accepting input", async ({ page 
   });
   try {
     await page.goto("/dashboard/bookings/new", { waitUntil: "commit" });
-    await expect(page.getByLabel("Arrival date")).toBeDisabled();
+    await expect(page.getByLabel("Arrival date", { exact: true })).toBeDisabled();
     await expect(page.getByLabel("Customer name")).toBeDisabled();
     await expect(page.getByRole("button", { name: "Create booking", exact: true })).toBeDisabled();
     releaseScripts();
     await page.waitForLoadState("load");
-    await page.getByLabel("Arrival date").fill("2085-01-01");
+    await page.getByLabel("Arrival date", { exact: true }).fill("2085-01-01");
     await page.getByLabel("Customer name").fill("Hydration regression");
     await expect(page.getByRole("complementary", { name: "Booking summary" })).toContainText("Hydration regression");
-    await expect(page.getByLabel("Arrival date")).toHaveValue("2085-01-01");
+    await expect(page.getByLabel("Arrival date", { exact: true })).toHaveValue("2085-01-01");
     await expect(page.getByRole("button", { name: "Create booking", exact: true })).toBeEnabled();
   } finally {
     releaseScripts();

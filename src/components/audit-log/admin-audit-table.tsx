@@ -1,5 +1,7 @@
 "use client";
 
+import { DateInput } from "@/components/date-picker/date-input";
+
 import { ChevronDown, ChevronLeft, ChevronRight, Clock3, Search, UserRound } from "lucide-react";
 import { Fragment, useState } from "react";
 import { filterAuditEvents, type AuditTableEvent } from "./audit-table-model";
@@ -25,7 +27,7 @@ export function AdminAuditTable({ events, timezone }: { events: AuditTableEvent[
         <label className={styles.search}><Search size={16} aria-hidden="true" /><input aria-label="Search audit events" placeholder="Search events, entities, or users…" value={filters.search} onChange={(event) => update("search", event.target.value)} /></label>
         <select aria-label="User / Actor" value={filters.actor} onChange={(event) => update("actor", event.target.value)}><option value="">All Actors</option>{[...new Set(events.map((event) => event.actor))].sort().map((actor) => <option key={actor}>{actor}</option>)}</select>
         <select aria-label="Action / Event Type" value={filters.action} onChange={(event) => update("action", event.target.value)}><option value="">All Event Types</option>{[...new Set(events.map((event) => event.action))].sort().map((action) => <option key={action}>{action}</option>)}</select>
-        <fieldset className={styles.dates}><legend>Date Range</legend><input aria-label="From date" type="date" value={filters.from} max={filters.to || undefined} onChange={(event) => update("from", event.target.value)} /><span aria-hidden="true">–</span><input aria-label="To date" type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => update("to", event.target.value)} /></fieldset>
+        <fieldset className={styles.dates}><legend>Date Range</legend><DateInput aria-label="From date" label="From date" value={filters.from} max={filters.to || undefined} onChange={(event) => update("from", event.target.value)} /><span aria-hidden="true">–</span><DateInput aria-label="To date" label="To date" value={filters.to} min={filters.from || undefined} onChange={(event) => update("to", event.target.value)} /></fieldset>
         <button className={styles.reset} type="button" onClick={reset}>Reset</button>
       </form>
       <section className={styles.tablePanel} aria-label="Marina audit history">

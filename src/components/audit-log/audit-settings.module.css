@@ -16,7 +16,8 @@
 .search input::placeholder { color: #8194af; }
 .dates { display: flex; align-items: center; gap: 4px; position: relative; margin: 0; padding: 0; border: 0; color: #8194af; }
 .dates legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.dates input { width: 126px; padding-inline: 6px; }
+.dates > div { min-width: 0; }
+.dates input { width: 156px; padding-inline: 6px; }
 .reset { padding: 8px; border: 0; background: transparent; color: #71839d; font-size: 12px; cursor: pointer; }
 .reset:hover { color: #0750ed; }
 .tablePanel { overflow: hidden; border: 1px solid #e0e7f0; border-radius: 14px; background: white; }
@@ -74,6 +75,7 @@
   .filters select { max-width: none; flex-basis: 40%; }
   .search { flex-basis: 100%; }
   .dates { flex: 1; }
-  .dates input { flex: 1; width: 115px; }
+  .dates > div { flex: 1; width: 0; }
+  .dates input { min-width: 0; width: 100%; }
   .pagination nav { margin-left: auto; }
 }

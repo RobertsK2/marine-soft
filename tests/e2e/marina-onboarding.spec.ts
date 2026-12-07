@@ -23,8 +23,8 @@ function futureDate(days: number) {
 }
 
 async function fillRehearsal(page: Page, length: string) {
-  await page.getByLabel("Arrival date").fill(futureDate(20));
-  await page.getByLabel("Departure date").fill(futureDate(22));
+  await page.getByLabel("Arrival date", { exact: true }).fill(futureDate(20));
+  await page.getByLabel("Departure date", { exact: true }).fill(futureDate(22));
   await page.getByLabel("Length (m)").fill(length);
   await page.getByLabel("Beam (m)").fill("2");
   await page.getByLabel("Draft (m)").fill("1");
