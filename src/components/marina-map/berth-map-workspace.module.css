@@ -31,8 +31,11 @@
 .controls output { text-align: center; font-size: var(--text-caption); color: var(--muted); }
 .preview { position: absolute; left: 18px; top: 18px; display: grid; gap: var(--space-1); max-width: calc(100% - 100px); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: 10px; background: white; box-shadow: 0 4px 14px #0a192f12; pointer-events: none; font-size: 13px; }
 .preview span, .preview small { font-size: var(--text-caption); color: var(--muted); }
-.legend { display: flex; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--line); background: white; font-size: 12px; }
-.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.legend { padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); background: white; }
+.legend :global(.map-legend-available) { background: var(--available); }
+.legend :global(.map-legend-reserved) { background: var(--reserved); }
+.legend :global(.map-legend-occupied) { background: var(--occupied); }
+.legend :global(.map-legend-unavailable) { background: var(--unavailable); }
 .details { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: white; }
 .close { position: absolute; top: 12px; right: 12px; z-index: 1; width: 34px; height: 34px; }
 .workspace .details :global(.map-detail-panel) { padding: var(--space-6); background: white; }
@@ -47,4 +50,4 @@
 .empty { padding: 70px var(--space-6); text-align: center; color: var(--muted); }
 @media (max-width: 1300px) { .selected { grid-template-columns: minmax(0, 1fr) 290px; gap: var(--space-4); } }
 @media (max-width: 1050px) { .selected { grid-template-columns: 1fr; } .details { width: 100%; } }
-@media (max-width: 600px) { .summary span { font-size: 12px; } .mapHeader { align-items: start; flex-direction: column; gap: 3px; padding: var(--space-4); } .canvas { height: 450px; } .legend { gap: var(--space-3); padding: var(--space-4); } }
+@media (max-width: 600px) { .summary span { font-size: 12px; } .mapHeader { align-items: start; flex-direction: column; gap: 3px; padding: var(--space-4); } .canvas { height: 450px; } .legend { padding: var(--space-3) var(--space-4); } }

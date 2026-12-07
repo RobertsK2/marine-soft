@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BerthDetailsPanel } from "@/components/marina-map/berth-details-panel";
 import { MapLegend } from "@/components/marina-map/map-legend";
+import { MapCoverage } from "@/components/marina-map/map-coverage";
 import { MarinaSvg } from "@/components/marina-map/marina-svg";
 import type { MappedBerth } from "@/domain/marina-map/types";
 import type { BerthStatusActionState } from "@/app/dashboard/berths/actions";
@@ -46,7 +47,7 @@ export function MarinaMap({
       </header>
       <div className="marina-map-meta">
         <MapLegend />
-        <p>{mappedBerths.length} mapped / {unmappedCount} awaiting geometry</p>
+        <MapCoverage mappedCount={mappedBerths.length} unmappedCount={unmappedCount} />
       </div>
       {mappedBerths.length ? (
         <div className="marina-map-workspace">
