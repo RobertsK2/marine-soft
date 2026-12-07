@@ -105,6 +105,13 @@
 .action span, .unavailable { color: #a33f51; font-size: 13px; }
 .confirmation { margin: 12px 0 24px; color: #526989; font-size: 13px; }
 .confirmation p { margin: 0 0 6px; }
+.review { margin-top: 24px; color: #526989; font-size: 13px; }
+.review summary { cursor: pointer; padding-block: 10px; }
+.review ul { list-style: none; margin: 8px 0; padding: 0; max-width: 560px; }
+.review li { display: flex; justify-content: space-between; gap: 16px; padding-block: 8px; border-bottom: 1px solid #e0e7f0; }
+.review a { color: #233852; }
+.review span { flex-shrink: 0; }
+.review :is(summary, a, button):focus-visible { outline: 2px solid #0750ed; outline-offset: 3px; }
 @media (max-width: 600px) {
   .action button { min-height: 44px; }
   .close { width: 44px; height: 44px; }

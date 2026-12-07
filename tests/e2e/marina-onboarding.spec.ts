@@ -99,6 +99,7 @@ test("pilot admin can confirm setup, rehearse safely, and restore the checklist"
       await Promise.all([page, second].map((tab) => tab.getByRole("button", { name: "Create test booking" }).click()));
       for (const tab of [page, second]) {
         await expect(tab.getByText("Test booking completed. No capacity was reserved.")).toBeVisible();
+        await expect(tab.getByRole("button", { name: "Marina setup", exact: true })).toHaveCount(0);
       }
     } finally {
       await second.close();
@@ -111,9 +112,29 @@ test("pilot admin can confirm setup, rehearse safely, and restore the checklist"
     expect((await readProgress()).data?.rehearsal_id).toBe(saved.data?.rehearsal_id);
     expect(await liveCounts()).toEqual(before);
     await page.getByRole("link", { name: "Return to Dashboard" }).click();
-    await expect(trigger).toContainText("5/5");
-    await trigger.click();
-    await expect(setup.getByText("Setup complete")).toBeVisible();
+    await expect(trigger).toHaveCount(0);
+    await page.goto("/dashboard/settings");
+    const review = page.locator("details").filter({ hasText: "Marina setup" });
+    await review.locator("summary").click();
+    await expect(review).toContainText("5 of 5 completed");
+    await expect(review.getByRole("listitem")).toHaveCount(5);
+    await expect(trigger).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("completed-setup-settings.png"), fullPage: true });
+    await page.reload();
+    await expect(trigger).toHaveCount(0);
+    await page.getByRole("button", { name: /Log out/i }).click();
+    await signIn(page, process.env.E2E_MARINA_EMAIL!);
+    await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+    await expect(trigger).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Log out/i }).click();
+    await signIn(page, "admin-b@berthio.test");
+    await expect(trigger).toBeVisible();
+    await expect(trigger).not.toContainText("5/5");
+    await page.getByRole("button", { name: /Log out/i }).click();
+    await signIn(page, process.env.E2E_MARINA_EMAIL!);
+    await expect(trigger).toHaveCount(0);
 
     await page.goto("/dashboard/settings/pricing");
     await vat.fill(initialVat);
