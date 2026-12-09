@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
+import { Suspense } from "react";
+import { MarinaSetup } from "@/components/admin/overview/marina-setup";
 import { requireMarinaMembership } from "@/lib/auth/session";
 import shellStyles from "../overview.module.css";
 import styles from "./settings-hub.module.css";
@@ -32,6 +34,7 @@ export default async function SettingsHubPage() {
         <ChevronRight className={styles.chevron} size={22} strokeWidth={1.7} aria-hidden="true" />
       </Link>)}
     </nav>
+    <Suspense fallback={null}><MarinaSetup marinaId={context.marinaId} location="settings" /></Suspense>
     <footer className={styles.footer}>{context.marinaName}<span aria-hidden="true"> · </span>{context.timezone}</footer>
   </AppShell>;
 }

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(48);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -27,8 +27,8 @@ insert into public.bookings (
 select is((select array_agg(proname::text order by proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and has_function_privilege('authenticated',p.oid,'execute')),
   array['assign_booking_berth','get_marina_integration_health','replace_marina_cancellation_policy',
-        'replace_marina_pricing_configuration','transition_booking_stay']::text[],
-  'authenticated RPC surface contains only the five MFA-guarded entry points');
+        'replace_marina_pricing_configuration','save_marina_pricing_settings','transition_booking_stay']::text[],
+  'authenticated RPC surface contains only the six MFA-guarded entry points');
 select is((select count(*)::integer from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('public','private') and p.prosecdef
     and not coalesce(p.proconfig @> array['search_path=""'], false)), 0,
@@ -40,6 +40,8 @@ select is((select count(*)::integer from pg_proc p join pg_namespace n on n.oid=
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1100000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
+select throws_ok($$select public.save_marina_pricing_settings('d1000000-0000-4000-8000-000000000001',
+ null, now(),null,'{}',true,false)$$,'42501',null,'AAL1 admin cannot save unified settings');
 select is(private.is_organization_member('d0000000-0000-4000-8000-000000000001'), false, 'AAL1 admin is not an authorized organization member');
 select is(private.is_organization_admin('d0000000-0000-4000-8000-000000000001'), false, 'AAL1 admin is not an authorized organization admin');
 select is(private.is_marina_member('d1000000-0000-4000-8000-000000000001'), false, 'AAL1 admin is not an authorized marina member');

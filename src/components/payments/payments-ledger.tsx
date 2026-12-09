@@ -1,5 +1,7 @@
 "use client";
 
+import { DateInput } from "@/components/date-picker/date-input";
+
 import { CalendarDays, ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -38,7 +40,7 @@ export function PaymentsLedger({ rows, timeZone }: { rows: LedgerRow[]; timeZone
         {Object.entries(PAYMENT_LABELS).filter(([value]) => value !== "paid_in_full").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
       <details className={styles.dateRange}><summary><CalendarDays size={15} aria-hidden="true" />{from || to ? "Date: Custom range" : "Date: All dates"}<ChevronDown size={14} aria-hidden="true" /></summary>
-        <div><p>Last updated · {timeZone}</p><label>From<input type="date" value={from} max={to || undefined} onChange={(event) => setFilter(setFrom, event.target.value)} /></label><label>To<input type="date" value={to} min={from || undefined} onChange={(event) => setFilter(setTo, event.target.value)} /></label><button type="button" onClick={() => { setFrom(""); setTo(""); setPage(1); }}>All dates</button></div>
+        <div><p>Last updated · {timeZone}</p><label>From<DateInput label="From" value={from} max={to || undefined} onChange={(event) => setFilter(setFrom, event.target.value)} /></label><label>To<DateInput label="To" value={to} min={from || undefined} onChange={(event) => setFilter(setTo, event.target.value)} /></label><button type="button" onClick={() => { setFrom(""); setTo(""); setPage(1); }}>All dates</button></div>
       </details>
     </div>
     {invalidRange ? <p className={styles.rangeError} role="alert">The end date must be on or after the start date.</p> : null}

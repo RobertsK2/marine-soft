@@ -64,7 +64,7 @@ test("legal links reach Berthio routes without presenting unapproved text as an 
   await expect(page.getByRole("main")).not.toContainText("DockPay");
 });
 
-test("desktop split and unchanged centered mobile/tablet proportions", async ({ page }, testInfo) => {
+test("desktop split and centered mobile/tablet proportions use shared spacing", async ({ page }, testInfo) => {
   await page.goto("/login");
   const panel = page.getByRole("complementary", { name: "About Berthio" });
   const card = page.getByRole("region", { name: "Sign in to Berthio" });
@@ -76,7 +76,7 @@ test("desktop split and unchanged centered mobile/tablet proportions", async ({ 
       expect(bounds.width).toBe(width <= 380 ? width : Math.min(width - 32, 500));
       expect(Math.abs(bounds.x + bounds.width / 2 - width / 2)).toBeLessThan(1);
       const padding = await card.evaluate((element) => getComputedStyle(element).padding);
-      expect(padding).toBe(width <= 560 ? "28px 20px" : "32px");
+      expect(padding).toBe(width <= 560 ? "24px" : "32px");
     } else {
       await expect(panel).toBeVisible();
       await expect(panel.getByRole("heading")).toHaveText("Marina operations,in one place.");

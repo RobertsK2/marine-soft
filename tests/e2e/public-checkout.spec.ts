@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
+import { futureMarinaStay } from "./helpers/marina-fixtures";
 
 test("one payment action creates one private 15-minute hold and one real Stripe Checkout", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
@@ -13,7 +14,7 @@ test("one payment action creates one private 15-minute hold and one real Stripe 
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   const configured = await db.from("marinas").update({ accepts_online_payment: true, accepts_pay_at_marina: false }).eq("id", "d1000000-0000-4000-8000-000000000001");
   expect(configured.error).toBeNull();
-  const query = new URLSearchParams({ arrivalDate: "2026-12-20", departureDate: "2026-12-22", eta: "14:30", etd: "10:00", vesselLengthM: "9.5", vesselBeamM: "3.1", vesselDraftM: "1.7", vesselName: `Checkout E2E ${crypto.randomUUID()}` });
+  const query = new URLSearchParams({ ...futureMarinaStay(15, 2), eta: "14:30", etd: "10:00", vesselLengthM: "9.5", vesselBeamM: "3.1", vesselDraftM: "1.7", vesselName: `Checkout E2E ${crypto.randomUUID()}` });
   await page.goto(`/marina/marina-a?${query}#booking-entry`);
   const cta = page.getByRole("button", { name: "Continue to Payment", exact: true });
   await expect(cta).toBeVisible();

@@ -1,10 +1,19 @@
-import { ExternalLink } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import Link from "next/link";
+import { useId } from "react";
 import { BerthMapStatusForm } from "@/components/marina-map/berth-status-form";
-import { BerthStatusBadge } from "@/components/berths/berth-status";
 import { formatMetres } from "@/domain/berths/formatting";
-import type { MappedBerth } from "@/domain/marina-map/types";
+import { formatBookingDate } from "@/domain/bookings/formatting";
+import type { MappedBerth, MapDisplayStatus } from "@/domain/marina-map/types";
 import type { BerthStatusActionState } from "@/app/dashboard/berths/actions";
+import styles from "./berth-details-panel.module.css";
+
+const STATUS_LABELS: Record<MapDisplayStatus, string> = {
+  available: "Available",
+  reserved: "Reserved",
+  occupied: "Occupied",
+  unavailable: "Unavailable",
+};
 
 type StatusAction = (
   berthId: string,
@@ -15,61 +24,82 @@ type StatusAction = (
 export function BerthDetailsPanel({
   mappedBerth,
   updateStatusAction,
+  onClose,
 }: {
   mappedBerth: MappedBerth | null;
   updateStatusAction?: StatusAction;
+  onClose?: () => void;
 }) {
+  const headingId = useId();
+
   if (!mappedBerth) {
     return (
-      <aside className="map-detail-panel map-detail-empty" aria-live="polite">
-        <span>Berth detail</span>
-        <h2>Select a berth</h2>
-        <p>Choose a numbered berth on the chart to inspect its live Supabase record.</p>
+      <aside className={styles.panel} aria-labelledby={headingId}>
+        <h2 id={headingId} className={styles.emptyHeading}>Select a berth</h2>
+        <p className={styles.muted}>Select a berth on the map to view its details.</p>
       </aside>
     );
   }
 
-  const { berth, assignments } = mappedBerth;
+  const { berth, assignments, displayStatus } = mappedBerth;
   return (
-    <aside className="map-detail-panel" aria-live="polite" aria-labelledby="selected-berth-heading">
-      <div className="map-detail-heading">
+    <aside className={styles.panel} aria-labelledby={headingId}>
+      <header className={styles.heading}>
         <div>
-          <span>{berth.zone}</span>
-          <h2 id="selected-berth-heading">Berth {berth.code}</h2>
+          <h2 id={headingId}>Berth {berth.code}</h2>
+          {berth.zone ? <p className={styles.muted}>{berth.zone}</p> : null}
         </div>
-        <BerthStatusBadge status={berth.status} />
-      </div>
-      <dl className="map-detail-list">
-        <div><dt>Max length</dt><dd>{formatMetres(berth.max_length_m)}</dd></div>
-        <div><dt>Max beam</dt><dd>{formatMetres(berth.max_beam_m)}</dd></div>
-        <div><dt>Max draft</dt><dd>{formatMetres(berth.max_draft_m)}</dd></div>
-        <div><dt>Priority</dt><dd>{berth.priority} <small>lower first</small></dd></div>
-        <div><dt>Smaller vessels</dt><dd>{berth.allow_smaller_vessels ? "Allowed" : "Exact class"}</dd></div>
+        <span className={`${styles.status} ${styles[displayStatus]}`}>
+          {STATUS_LABELS[displayStatus]}
+        </span>
+        {onClose ? (
+          <button className={styles.close} type="button" onClick={onClose} aria-label="Close berth details">
+            <X size={18} aria-hidden="true" />
+          </button>
+        ) : null}
+      </header>
+      <dl className={styles.dimensions} aria-label="Vessel dimensions">
+        <div><dt>Maximum length</dt><dd>{formatMetres(berth.max_length_m)}</dd></div>
+        <div><dt>Maximum beam</dt><dd>{formatMetres(berth.max_beam_m)}</dd></div>
+        <div><dt>Maximum draft</dt><dd>{formatMetres(berth.max_draft_m)}</dd></div>
       </dl>
-      {assignments.length > 0 ? (
-        <section className="map-assignment-list" aria-label="Real berth assignments">
-          <h3>Real assignment{assignments.length === 1 ? "" : "s"}</h3>
-          {assignments.map((assignment) => (
-            <Link href={`/dashboard/bookings/${assignment.bookingId}`} key={assignment.bookingId}>
-              <strong>{assignment.reference}</strong>
-              <span>{assignment.arrivalDate} → {assignment.departureDate}</span>
-              <small>{assignment.status === "checked_in" ? "Occupied" : "Reserved"}</small>
-            </Link>
-          ))}
-        </section>
-      ) : <p className="map-readonly-note">No real booking assignment.</p>}
-      {updateStatusAction ? (
-        <BerthMapStatusForm
-          action={updateStatusAction.bind(null, berth.id)}
-          status={berth.status}
-        />
-      ) : (
-        <p className="map-readonly-note">Marina admin access is required to change status.</p>
-      )}
-      <Link className="text-link" href={`/dashboard/berths/${berth.id}`}>
-        Open full berth record <ExternalLink size={15} aria-hidden="true" />
-      </Link>
-      <p className="map-berth-id">BERTH ID / {berth.id}</p>
+      <dl className={styles.settings} aria-label="Assignment settings">
+        <div><dt>Assignment priority</dt><dd>{berth.priority} <small>Lower numbers first</small></dd></div>
+        <div><dt>Smaller vessels</dt><dd>{berth.allow_smaller_vessels ? "Allowed" : "Not allowed"}</dd></div>
+      </dl>
+      <section className={styles.bookings}>
+        <h3>Bookings</h3>
+        {assignments.length ? (
+          <ul className={styles.assignments}>
+            {assignments.map((assignment) => (
+              <li key={assignment.bookingId}>
+                <Link href={`/dashboard/bookings/${assignment.bookingId}`}>
+                  <strong>{assignment.reference}</strong>
+                  <span>
+                    <time dateTime={assignment.arrivalDate}>{formatBookingDate(assignment.arrivalDate)}</time>
+                    {" to "}
+                    <time dateTime={assignment.departureDate}>{formatBookingDate(assignment.departureDate)}</time>
+                  </span>
+                  <span>{assignment.status === "checked_in" ? "Occupied" : "Reserved"}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : <p className={styles.muted}>No bookings assigned.</p>}
+      </section>
+      <footer className={styles.actions}>
+        {updateStatusAction ? (
+          <BerthMapStatusForm
+            action={updateStatusAction.bind(null, berth.id)}
+            status={berth.status}
+          />
+        ) : (
+          <p className={styles.muted}>Only marina admins can change the operational status.</p>
+        )}
+        <Link className={styles.record} href={`/dashboard/berths/${berth.id}`}>
+          Open full berth record <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </footer>
     </aside>
   );
 }

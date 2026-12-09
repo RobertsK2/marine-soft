@@ -99,8 +99,7 @@ export async function applyBerthImportAction(
     }
 
     const importedCount = await importBerths(supabase, context.marinaId, berths);
-    revalidatePath("/dashboard/berths");
-    revalidatePath("/dashboard/marina-map");
+    revalidatePath("/dashboard", "layout");
     return {
       status: "success",
       message: `${importedCount} berth${importedCount === 1 ? " was" : "s were"} imported atomically. Existing berths were unchanged.`,

@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Minus, Plus, Scan, X } from "lucide-react";
+import { Minus, Plus, Scan } from "lucide-react";
 import { BerthDetailsPanel } from "./berth-details-panel";
 import { MarinaSvg } from "./marina-svg";
+import { MapLegend } from "./map-legend";
+import { MapCoverage } from "./map-coverage";
 import type { MappedBerth, MapDisplayStatus } from "@/domain/marina-map/types";
 import type { BerthStatusActionState } from "@/app/dashboard/berths/actions";
 import styles from "./berth-map-workspace.module.css";
@@ -43,7 +45,7 @@ export function BerthMapWorkspace({ mappedBerths, marinaName, unmappedCount, sta
     </section>
     <div className={`${styles.body}${selected ? ` ${styles.selected}` : ""}`}>
       <section className={styles.map} aria-label={`${marinaName} berth workspace`}>
-        <header className={styles.mapHeader}><div><h2>Berth overview</h2><p>{mappedBerths.length} mapped / {unmappedCount} awaiting geometry</p></div><span>Select a berth to view details</span></header>
+        <header className={styles.mapHeader}><div><h2>Berth overview</h2><MapCoverage mappedCount={mappedBerths.length} unmappedCount={unmappedCount} /></div><span>Select a berth to view details</span></header>
         {mappedBerths.length ? <div className={styles.chart}>
           <div className={styles.canvas} ref={canvas}>
             <div className={styles.drawing} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
@@ -60,13 +62,17 @@ export function BerthMapWorkspace({ mappedBerths, marinaName, unmappedCount, sta
             <strong>Berth {preview.berth.code}</strong><span>{STATUS_LABELS[preview.displayStatus]} · {preview.berth.zone}</span>
             <small>Max {preview.berth.max_length_m} m length / {preview.berth.max_beam_m} m beam</small>
           </div> : null}
-          <div className={styles.legend} aria-label="Map status legend">{Object.entries(STATUS_LABELS).map(([status, label]) => <span className={styles[status]} key={status}><i aria-hidden="true" />{label}</span>)}</div>
+          <div className={styles.legend}><MapLegend /></div>
         </div> : <div className={styles.empty}><h2>No configured map geometry</h2><p>This marina&apos;s berth records are intact, but no map geometry is configured.</p></div>}
       </section>
-      {selected ? <div className={styles.details}>
-        <button className={styles.close} type="button" onClick={closeDetails} aria-label="Close berth details"><X size={18} /></button>
-        <BerthDetailsPanel key={selected.berth.id} mappedBerth={selected} updateStatusAction={updateStatusAction} />
-      </div> : null}
+      {mappedBerths.length ? (
+        <BerthDetailsPanel
+          key={selected?.berth.id}
+          mappedBerth={selected ?? null}
+          updateStatusAction={updateStatusAction}
+          onClose={closeDetails}
+        />
+      ) : null}
     </div>
   </div>;
 }

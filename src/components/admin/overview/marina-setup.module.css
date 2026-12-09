@@ -1,0 +1,118 @@
+.entry, .sidebarStatus {
+  grid-column: 1 / -1;
+  min-width: 0;
+  text-align: left;
+}
+
+.trigger {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 11px var(--space-3);
+  border: 1px solid #ffffff36;
+  border-radius: 9px;
+  background: #ffffff12;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.trigger:is(:hover, [data-popup-open]) { background: #ffffff20; }
+.trigger:focus-visible, .sidebarStatus button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.summary, .continue { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.summary strong { font-size: var(--text-body); font-weight: 600; }
+.count { font-variant-numeric: tabular-nums; }
+.count, .continue { color: #e2ebff; }
+.track { height: 4px; overflow: hidden; border-radius: 4px; background: #ffffff45; }
+.track span { display: block; height: 100%; border-radius: inherit; background: white; }
+.sidebarStatus { margin: 0; color: #e2ebff; }
+.sidebarStatus .action button { background: #ffffff12; color: white; border-color: #ffffff36; border-radius: 8px; }
+.sidebarStatus .action button:hover { background: #ffffff20; }
+.sidebarStatus .action span { color: white; }
+
+.positioner { z-index: 45; }
+.panel {
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(var(--available-height, 100dvh), calc(100dvh - 24px));
+  overflow: auto;
+  border: 1px solid #e0e7f0;
+  border-radius: 12px;
+  background: white;
+  color: var(--navy);
+  box-shadow: 0 8px 24px #0a192f1a;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 1px solid #e0e7f0;
+}
+
+.title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.panelHeader p { margin: var(--space-1) 0 0; color: #526989; font-size: 12px; }
+.close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #526989;
+  cursor: pointer;
+}
+
+.steps { margin: 0; padding: var(--space-2); list-style: none; }
+.steps li + li { border-top: 1px solid #edf1f6; }
+.step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 15px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+}
+
+.step:hover, .close:hover { background: #f0f5ff; }
+.panel :is(a, button):focus-visible { outline: 2px solid #0750ed; outline-offset: -2px; }
+.stepText { display: grid; gap: 2px; line-height: 1.35; }
+.stepText strong { font-size: 13px; font-weight: 600; }
+.stepText > span, .chevron { color: #526989; font-size: 12px; }
+.check, .number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+
+.check { background: #edf4f2; color: #087853; }
+.number { background: #eef4ff; color: #245da4; font-size: 12px; font-weight: 600; }
+.panelFooter { padding: var(--space-1) var(--space-3); border-top: 1px solid #e0e7f0; }
+.panelFooter .action { justify-content: flex-end; }
+.panelFooter .action button { border-color: transparent; color: #526989; }
+.panelFooter .action button:hover { background: #f0f5ff; }
+
+.action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.action button { padding: var(--space-2) var(--space-3); min-height: 36px; border: 1px solid #dbe5f3; border-radius: 4px; background: white; color: #233852; font: inherit; font-size: 13px; cursor: pointer; }
+.action button:disabled { color: #64748b; cursor: default; }
+.action span, .unavailable { color: #a33f51; font-size: 13px; }
+.confirmation { margin: var(--space-3) 0 var(--space-6); color: #526989; font-size: 13px; }
+.confirmation p { margin: 0 0 var(--space-2); }
+.review { margin-top: var(--space-6); color: #526989; font-size: 13px; }
+.review summary { cursor: pointer; padding-block: var(--space-3); }
+.review ul { list-style: none; margin: var(--space-2) 0; padding: 0; max-width: 560px; }
+.review li { display: flex; justify-content: space-between; gap: var(--space-4); padding-block: var(--space-2); border-bottom: 1px solid #e0e7f0; }
+.review a { color: #233852; }
+.review span { flex-shrink: 0; }
+.review :is(summary, a, button):focus-visible { outline: 2px solid #0750ed; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .action button { min-height: 44px; }
+  .close { width: 44px; height: 44px; }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarDays, calendarMonth, isCalendarDate, shiftCalendarDay, shiftCalendarMonth } from "@/components/public-booking/calendar-model";
+import { calendarDate, calendarKey, calendarDays, calendarMonth, isCalendarDate, shiftCalendarDay, shiftCalendarMonth } from "@/components/date-picker/calendar-model";
 
 describe("booking calendar presentation dates", () => {
   it("recognizes valid calendar dates without trusting invalid query parameters", () => {
@@ -21,5 +21,19 @@ describe("booking calendar presentation dates", () => {
     expect(shiftCalendarDay("2027-01-01", -1)).toBe("2026-12-31");
     expect(calendarDays("9999-12-01")).toHaveLength(42);
     expect(shiftCalendarDay("9999-12-31", 1)).toBe("+010000-01-01");
+  });
+  it.each(["Pacific/Honolulu", "Europe/Riga", "Pacific/Kiritimati"])("preserves date-only values with process timezone %s", timezone => {
+    const previousTimezone = process.env.TZ;
+    process.env.TZ = timezone;
+    try {
+      for (const key of ["2028-02-29", "2027-03-28", "2027-10-31", "2027-12-31"]) {
+        expect(calendarKey(calendarDate(key))).toBe(key);
+      }
+      expect(shiftCalendarDay("2027-03-28", 1)).toBe("2027-03-29");
+      expect(shiftCalendarDay("2027-10-31", 1)).toBe("2027-11-01");
+    } finally {
+      if (previousTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimezone;
+    }
   });
 });

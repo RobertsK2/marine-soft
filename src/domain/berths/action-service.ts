@@ -119,7 +119,7 @@ export async function createBerthAction(
     return repositoryFailure(error);
   }
 
-  revalidatePath("/dashboard/berths");
+  revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/berths/${berthId}`);
 }
 

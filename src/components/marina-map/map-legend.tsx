@@ -1,10 +1,10 @@
 import type { MapDisplayStatus } from "@/domain/marina-map/types";
 
-const ITEMS: { label: string; status: MapDisplayStatus; note: string }[] = [
-  { label: "Available", status: "available", note: "Operational" },
-  { label: "Reserved", status: "reserved", note: "Real assignment" },
-  { label: "Occupied", status: "occupied", note: "Assigned + checked in" },
-  { label: "Unavailable", status: "unavailable", note: "Blocked or out of service" },
+const ITEMS: { label: string; status: MapDisplayStatus }[] = [
+  { label: "Available", status: "available" },
+  { label: "Reserved", status: "reserved" },
+  { label: "Occupied", status: "occupied" },
+  { label: "Unavailable", status: "unavailable" },
 ];
 
 export function MapLegend() {
@@ -13,8 +13,7 @@ export function MapLegend() {
       {ITEMS.map((item) => (
         <li key={item.status}>
           <span className={`map-legend-swatch map-legend-${item.status}`} aria-hidden="true" />
-          <strong>{item.label}</strong>
-          <span>{item.note}</span>
+          <span>{item.label}</span>
         </li>
       ))}
     </ul>

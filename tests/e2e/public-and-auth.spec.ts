@@ -1,7 +1,8 @@
 import { completeAdminMfa, totp } from "./helpers/admin-mfa";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { shiftCalendarDay } from "../../src/components/public-booking/calendar-model";
+import { shiftCalendarDay } from "../../src/components/date-picker/calendar-model";
+import { futureMarinaStay, localMarinaDatabase, PILOT_MARINA_ID } from "./helpers/marina-fixtures";
 
 const publicPricingPath = "/marina/e2e-pricing-marina";
 
@@ -9,6 +10,29 @@ function publicPricingDate(offset: number) {
   const boundary = process.env.E2E_PUBLIC_PRICING_BOUNDARY;
   if (!boundary) throw new Error("The local public pricing fixture is required.");
   return shiftCalendarDay(boundary, offset);
+}
+
+async function expectBerthPanelToFit(page: Page, panel: Locator, widths: number[]) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = panel.getByLabel("Vessel dimensions");
+    const settings = panel.getByLabel("Assignment settings");
+    await expect(dimensions.locator("dd")).toHaveCount(3);
+    await expect(dimensions.getByText("Maximum draft")).toBeVisible();
+    await expect(settings.getByText("Assignment priority")).toBeVisible();
+    await expect(settings.getByText("Smaller vessels")).toBeVisible();
+    const status = panel.getByLabel("Operational status");
+    const update = panel.getByRole("button", { name: "Update status" });
+    await expect(status).toBeVisible();
+    await expect(update).toBeVisible();
+    expect((await status.boundingBox())?.height).toBe((await update.boundingBox())?.height);
+    await expect(panel.getByRole("link", { name: "Open full berth record" })).toBeVisible();
+    expect(await panel.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= innerWidth &&
+        element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth;
+    }), `Berth panel fits at ${width}px`).toBe(true);
+  }
 }
 
 test("root redirects to the existing sign-in page", async ({ page }) => {
@@ -128,17 +152,18 @@ test.describe("public marina page", () => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
     if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error("Local database required.");
     const supabase = createClient(url, secretKey!, { auth: { autoRefreshToken: false, persistSession: false } });
-    const query = new URLSearchParams({ arrivalDate: "2026-12-10", departureDate: "2026-12-12", eta: "14:30", etd: "10:00", vesselBeamM: "5.8", vesselDraftM: "3.1", vesselLengthM: "19", vesselName: "Payment race test" });
+    const stay = futureMarinaStay(12, 2);
+    const query = new URLSearchParams({ ...stay, eta: "14:30", etd: "10:00", vesselBeamM: "5.8", vesselDraftM: "3.1", vesselLengthM: "19", vesselName: "Payment race test" });
     await page.goto(`/marina/marina-a?${query}#booking-entry`);
     const cta = page.getByRole("button", { name: "Continue to Payment", exact: true });
     await expect(cta).toBeVisible();
     const attempt = await page.locator('[name="holdIdempotencyKey"]').inputValue();
     const { data, error } = await supabase.rpc("create_booking_hold", {
       target_marina_id: "d1000000-0000-4000-8000-000000000001", request_idempotency_key: crypto.randomUUID(),
-      requested_arrival: "2026-12-10", requested_departure: "2026-12-12", requested_eta: "14:30", requested_etd: "10:00",
+      requested_arrival: stay.arrivalDate, requested_departure: stay.departureDate, requested_eta: "14:30", requested_etd: "10:00",
       requested_length_m: 19, requested_beam_m: 5.8, requested_draft_m: 3.1, requested_vessel_name: "Competing guest",
       calculated_price_currency: "EUR", calculated_price_total_minor: 10000,
-      calculated_price_snapshot: { version: 1, currency: "EUR", totalMinor: 10000, arrivalDate: "2026-12-10", departureDate: "2026-12-12", vesselLengthM: 19 },
+      calculated_price_snapshot: { version: 1, currency: "EUR", totalMinor: 10000, ...stay, vesselLengthM: 19 },
       request_session_hash: crypto.randomUUID().replaceAll("-", "").repeat(2), request_network_hash: crypto.randomUUID().replaceAll("-", "").repeat(2),
     });
     expect(error).toBeNull();
@@ -332,11 +357,23 @@ test.describe("local Supabase marina auth", () => {
     await expect(page.locator(".overview-insight-card")).toHaveCount(4);
     await expect(page.locator("[data-berth-id]")).toHaveCount(12);
     await expect(page.getByRole("navigation", { name: "Quick actions" }).getByRole("link")).toHaveCount(4);
+    await expect(page.getByRole("complementary", { name: "Select a berth" })).toContainText(
+      "Select a berth on the map to view its details.",
+    );
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("overview.png"), fullPage: true });
     await page.locator("[data-berth-id]").first().click();
-    await expect(page.locator(".map-detail-panel")).not.toHaveClass(/map-detail-empty/);
+    const panel = page.getByRole("complementary", { name: "Berth A-01" });
+    await expect(panel).toBeVisible();
+    const update = panel.getByRole("button", { name: "Update status" });
+    const status = panel.getByLabel("Operational status");
+    await expect(update).toBeDisabled();
+    await status.selectOption("blocked");
+    await expect(update).toBeEnabled();
+    await status.selectOption("available");
+    await expect(update).toBeDisabled();
     await page.screenshot({ path: testInfo.outputPath("overview-selected-berth.png"), fullPage: true });
+    await expectBerthPanelToFit(page, panel, testInfo.project.name === "mobile" ? [390, 320] : [1440, 768]);
     await page.getByRole("navigation", { name: "Quick actions" }).getByRole("link", { name: "Berth inventory" }).click();
     await expect(page).toHaveURL(/\/dashboard\/berths$/);
     // Tenant identity belongs to the persistent DashboardShell on every route.
@@ -382,7 +419,7 @@ test.describe("local Supabase marina auth", () => {
     for (const status of await page.locator("tbody .booking-status").allTextContents()) expect(status).toBe("Confirmed");
     await page.getByRole("button", { name: "Clear filters" }).click();
     await page.locator("summary").filter({ hasText: "Date range" }).click();
-    await page.getByLabel("Stay through").fill("1900-01-01");
+    await page.getByLabel("Stay through", { exact: true }).fill("1900-01-01");
     await expect(page.locator("tbody tr")).toHaveCount(0);
     await page.getByRole("button", { name: "Clear filters" }).click();
     await page.locator("summary").filter({ hasText: "Date range" }).click();
@@ -578,8 +615,8 @@ test.describe("local Supabase marina auth", () => {
     const departure = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + offset + 2));
     const isoDate = (value: Date) => value.toISOString().slice(0, 10);
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("14:00");
     await page.getByLabel("ETD").fill("10:00");
     await page.getByLabel("Customer name").fill(`Audit E2E ${Date.now()}`);
@@ -750,7 +787,8 @@ test.describe("local Supabase marina auth", () => {
     const email = process.env.E2E_MARINA_EMAIL;
     const password = process.env.E2E_MARINA_PASSWORD;
     test.skip(!email || !password, "Requires invited marina credentials.");
-    const code = `E2E-${Date.now().toString().slice(-8)}`;
+    const code = `E2E-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const db = localMarinaDatabase();
 
     await page.goto("/login");
     await page.getByLabel("Email").fill(email!);
@@ -771,26 +809,34 @@ test.describe("local Supabase marina auth", () => {
     await page.getByLabel("Priority").fill("7");
     await page.getByRole("combobox", { name: "Initial Status" }).selectOption("available");
     await page.getByLabel("Allow smaller vessels").uncheck();
-    await page.getByRole("button", { name: "Add Berth", exact: true }).click();
+    let berthId: string | undefined;
+    try {
+      await page.getByRole("button", { name: "Add Berth", exact: true }).click();
 
-    await expect(page).toHaveURL(/\/dashboard\/berths\/[0-9a-f-]+$/);
-    await expect(page.getByRole("heading", { name: `Berth ${code}` })).toBeVisible();
-    const specifications = page.getByRole("region", { name: "Physical Limits & Specifications" });
-    const summary = page.getByRole("complementary", { name: "Berth summary" });
-    await expect(specifications.locator("div").filter({ has: page.getByText("Allow Smaller Vessels", { exact: true }) }).getByRole("definition")).toHaveText("No");
+      await expect(page).toHaveURL(/\/dashboard\/berths\/[0-9a-f-]+$/);
+      berthId = new URL(page.url()).pathname.split("/").at(-1);
+      await expect(page.getByRole("heading", { name: `Berth ${code}` })).toBeVisible();
+      const specifications = page.getByRole("region", { name: "Physical Limits & Specifications" });
+      const summary = page.getByRole("complementary", { name: "Berth summary" });
+      await expect(specifications.locator("div").filter({ has: page.getByText("Allow Smaller Vessels", { exact: true }) }).getByRole("definition")).toHaveText("No");
 
-    await page.getByRole("link", { name: "Edit berth" }).click();
-    await page.getByLabel("Zone").fill("E2E North Pier");
-    await page.getByLabel("Status").selectOption("blocked");
-    await page.getByRole("button", { name: "Save berth" }).click();
-    await expect(summary.getByText("Blocked", { exact: true })).toBeVisible();
-    await expect(specifications.getByText("E2E North Pier", { exact: true })).toBeVisible();
-    await expect(summary.getByText("17.50 m", { exact: true })).toBeVisible();
+      await page.getByRole("link", { name: "Edit berth" }).click();
+      await page.getByLabel("Zone").fill("E2E North Pier");
+      await page.getByLabel("Status").selectOption("blocked");
+      await page.getByRole("button", { name: "Save berth" }).click();
+      await expect(summary.getByText("Blocked", { exact: true })).toBeVisible();
+      await expect(specifications.getByText("E2E North Pier", { exact: true })).toBeVisible();
+      await expect(summary.getByText("17.50 m", { exact: true })).toBeVisible();
 
-    await page.getByRole("link", { name: "Edit berth" }).click();
-    await page.getByLabel("Status").selectOption("out_of_service");
-    await page.getByRole("button", { name: "Save berth" }).click();
-    await expect(summary.getByText("Out of service", { exact: true })).toBeVisible();
+      await page.getByRole("link", { name: "Edit berth" }).click();
+      await page.getByLabel("Status").selectOption("out_of_service");
+      await page.getByRole("button", { name: "Save berth" }).click();
+      await expect(summary.getByText("Out of service", { exact: true })).toBeVisible();
+    } finally {
+      const cleanup = await db.from("berths").delete().eq("marina_id", PILOT_MARINA_ID).eq("code", code).select("id");
+      expect(cleanup.error).toBeNull();
+      if (berthId) expect(cleanup.data).toEqual([{ id: berthId }]);
+    }
   });
 
   test("marina admin previews row errors and atomically imports berth CSV", async ({ page }, testInfo) => {
@@ -899,7 +945,9 @@ test.describe("local Supabase marina auth", () => {
 
     await expect(page.getByRole("heading", { name: "Marina map" })).toBeVisible();
     await expect(page.locator("[data-berth-id]")).toHaveCount(12);
-    await expect(page.locator(".map-detail-panel")).toHaveCount(0);
+    const emptyPanel = page.getByRole("complementary", { name: "Select a berth" });
+    const panel = page.getByRole("complementary", { name: "Berth A-01" });
+    await expect(emptyPanel).toContainText("Select a berth on the map to view its details.");
     await expect(page.getByRole("region", { name: "Berth status summary" }).locator("article")).toHaveCount(5);
     await expect(page.getByRole("navigation", { name: "Marina administration" }).getByRole("link", { name: "Berth Map" })).toHaveAttribute("aria-current", "page");
     await page.getByRole("button", { name: "Zoom in", exact: true }).click();
@@ -914,19 +962,40 @@ test.describe("local Supabase marina auth", () => {
     await expect(page.getByRole("heading", { name: "Berth A-01" })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("berth-map-selected.png"), fullPage: true });
     await page.getByRole("button", { name: "Close berth details" }).click();
-    await expect(page.locator(".map-detail-panel")).toHaveCount(0);
+    await expect(emptyPanel).toBeVisible();
     await expect(page.getByRole("button", { name: /Berth A-01/ })).toBeFocused();
     await page.keyboard.press("Enter");
     await page.keyboard.press("Escape");
-    await expect(page.locator(".map-detail-panel")).toHaveCount(0);
+    await expect(emptyPanel).toBeVisible();
     await page.getByRole("button", { name: /Berth A-01/ }).click();
     await expect(page.getByRole("heading", { name: "Berth A-01" })).toBeVisible();
     await expect(page.getByText("8.00 m", { exact: true })).toBeVisible();
+    await expect(panel.locator("header").getByText("Available", { exact: true })).toBeVisible();
+    await expect(panel.getByText("No bookings assigned.")).toBeVisible();
+    const berthId = await page.getByRole("button", { name: "Berth A-01, Available" }).getAttribute("data-berth-id");
+    expect(berthId).toBeTruthy();
+    expect(await panel.textContent()).not.toContain(berthId);
 
-    await page.getByLabel("Operational status").selectOption("blocked");
-    await page.getByRole("button", { name: "Update status" }).click();
+    const status = panel.getByLabel("Operational status");
+    const update = panel.getByRole("button", { name: "Update status" });
+    const record = panel.getByRole("link", { name: "Open full berth record" });
+    await expectBerthPanelToFit(page, panel, testInfo.project.name === "mobile" ? [390, 320] : [1440, 768]);
+    await expect(update).toBeDisabled();
+
+    await panel.getByRole("button", { name: "Close berth details" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(status).toBeFocused();
+    await expect(status).toHaveCSS("outline-style", "solid");
+    await status.selectOption("blocked");
+    await expect(update).toBeEnabled();
+    await page.keyboard.press("Tab");
+    await expect(update).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.getByText("Operational status updated.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Berth A-01, Blocked" })).toBeVisible();
+    await expect(panel.getByText("Unavailable", { exact: true })).toBeVisible();
+    await expect(status).toHaveValue("blocked");
+    await expect(update).toBeDisabled();
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Berth A-01, Blocked" })).toBeVisible();
@@ -934,6 +1003,41 @@ test.describe("local Supabase marina auth", () => {
     await page.getByLabel("Operational status").selectOption("available");
     await page.getByRole("button", { name: "Update status" }).click();
     await expect(page.getByRole("button", { name: "Berth A-01, Available" })).toBeVisible();
+    await record.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/dashboard/berths/${berthId}$`));
+    await expect(page.getByRole("heading", { name: /Berth A-01/, level: 1 })).toBeVisible();
+
+    await page.goto("/dashboard/marina-map");
+    const reservedBerth = page.getByRole("button", { name: "Berth B-02, Reserved" });
+    await reservedBerth.click();
+    const reservedPanel = page.getByRole("complementary", { name: "Berth B-02" });
+    const reservedStatus = reservedPanel.getByLabel("Operational status");
+    const reservedUpdate = reservedPanel.getByRole("button", { name: "Update status" });
+    const warning = reservedPanel.getByRole("alert").filter({ hasText: "Operational conflict" });
+    const confirm = warning.getByRole("button", { name: "Confirm outage, leave bookings unresolved" });
+    const booking = reservedPanel.getByRole("link", { name: /BK-PILOT00002/ });
+    await expect(booking).toContainText("19 May 2028");
+
+    await reservedStatus.selectOption("blocked");
+    await reservedUpdate.click();
+    await expect(warning).toBeVisible();
+    await expect(reservedStatus).toHaveValue("blocked");
+    await expect(reservedBerth).toBeVisible();
+    await reservedStatus.selectOption("out_of_service");
+    await expect(confirm).toHaveCount(0);
+    await reservedUpdate.click();
+    await expect(confirm).toBeVisible();
+    await expect(reservedBerth).toBeVisible();
+    await confirm.click();
+    await expect(page.getByRole("button", { name: "Berth B-02, Out Of Service" })).toBeVisible();
+    await expect(reservedUpdate).toBeDisabled();
+    await expect(booking).toBeVisible();
+
+    await reservedStatus.selectOption("available");
+    await reservedUpdate.click();
+    await expect(reservedBerth).toBeVisible();
+    await expect(reservedUpdate).toBeDisabled();
   });
 
   for (const { days, policy, recommendation } of [
@@ -954,8 +1058,8 @@ test.describe("local Supabase marina auth", () => {
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("14:00");
     await page.getByLabel("ETD").fill("10:00");
     await page.getByLabel("Customer name").fill(`Cancellation E2E ${Date.now()}`);
@@ -1017,8 +1121,8 @@ test.describe("local Supabase marina auth", () => {
     await completeAdminMfa(page);
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA", { exact: true }).fill("14:00");
     await page.getByLabel("ETD", { exact: true }).fill("10:00");
     await page.getByLabel("Customer name").fill(`Assignment E2E ${testInfo.project.name}`);
@@ -1067,7 +1171,10 @@ test.describe("local Supabase marina auth", () => {
     await page.goto("/dashboard/marina-map");
     await expect(page.getByRole("button", { name: "Berth A-03, Reserved" })).toBeVisible();
     await page.getByRole("button", { name: "Berth A-03, Reserved" }).click();
-    const bookingLink = page.getByRole("link", { name: new RegExp(bookingReference!) });
+    const panel = page.getByRole("complementary", { name: "Berth A-03" });
+    await expect(panel.locator("header").getByText("Reserved", { exact: true })).toBeVisible();
+    await expect(panel.getByLabel("Operational status")).toHaveCount(0);
+    const bookingLink = panel.getByRole("link", { name: new RegExp(bookingReference!) });
     await expect(bookingLink).toBeVisible();
     await bookingLink.click();
 
@@ -1078,7 +1185,8 @@ test.describe("local Supabase marina auth", () => {
     await page.goto("/dashboard/marina-map");
     await expect(page.getByRole("button", { name: "Berth A-03, Occupied" })).toBeVisible();
     await page.getByRole("button", { name: "Berth A-03, Occupied" }).click();
-    await page.getByRole("link", { name: new RegExp(bookingReference!) }).click();
+    await expect(panel.locator("header").getByText("Occupied", { exact: true })).toBeVisible();
+    await bookingLink.click();
 
     await page.getByRole("button", { name: "Confirm check-out" }).click();
     await expect(page.locator(".booking-status")).toHaveText("Checked out");
@@ -1113,8 +1221,8 @@ test.describe("local Supabase marina auth", () => {
     await completeAdminMfa(page);
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA", { exact: true }).fill("14:00");
     await page.getByLabel("ETD", { exact: true }).fill("10:00");
     await page.getByLabel("Customer name").fill(`Extension E2E ${testInfo.project.name}`);
@@ -1162,7 +1270,7 @@ test.describe("local Supabase marina auth", () => {
     expect(blockerAssignment.error).toBeNull();
 
     await page.locator("summary").filter({ hasText: "Extend stay / berth moves" }).click();
-    await page.getByLabel("New departure date").fill(isoDate(extendedDeparture));
+    await page.getByLabel("New departure date", { exact: true }).fill(isoDate(extendedDeparture));
     await page.getByRole("button", { name: "Preview extension" }).click();
     await expect(page.getByText(/berth A-02 cannot serve the added nights/i)).toBeVisible();
     await expect(page.getByText(`Move required after ${isoDate(departure)}`, { exact: true })).toBeVisible();
@@ -1215,8 +1323,8 @@ test.describe("local Supabase marina auth", () => {
     await page.goto("/dashboard/bookings");
     await expect(page.getByRole("heading", { name: "Bookings", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Create booking" }).click();
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA", { exact: true }).fill("14:00");
     await page.getByLabel("ETD", { exact: true }).fill("10:00");
     await page.getByLabel("Customer name").fill(guestName);
@@ -1254,8 +1362,8 @@ test.describe("local Supabase marina auth", () => {
     await expect(page.getByRole("row").filter({ hasText: guestName }).locator(".booking-status")).toHaveText("Checked in");
 
     await page.getByRole("link", { name: "Create booking" }).click();
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("16:00");
     await page.getByLabel("ETD").fill("08:00");
     await page.getByLabel("Customer name").fill("Scarce Large Berth Guest");
@@ -1273,8 +1381,8 @@ test.describe("local Supabase marina auth", () => {
 
     await page.getByRole("link", { name: "Back to bookings" }).click();
     await page.getByRole("link", { name: "Create booking" }).click();
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("17:00");
     await page.getByLabel("ETD").fill("09:00");
     await page.getByLabel("Customer name").fill("Competing Large Berth Guest");
@@ -1293,8 +1401,8 @@ test.describe("local Supabase marina auth", () => {
     )).toBeVisible();
 
     await page.goto("/dashboard/bookings/new");
-    await page.getByLabel("Arrival date").fill(isoDate(arrival));
-    await page.getByLabel("Departure date").fill(isoDate(departure));
+    await page.getByLabel("Arrival date", { exact: true }).fill(isoDate(arrival));
+    await page.getByLabel("Departure date", { exact: true }).fill(isoDate(departure));
     await page.getByLabel("ETA").fill("15:00");
     await page.getByLabel("ETD").fill("09:00");
     await page.getByLabel("Customer name").fill("Oversize Vessel Guest");

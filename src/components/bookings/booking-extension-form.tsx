@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-picker/date-input";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
@@ -50,13 +51,13 @@ export function BookingExtensionForm({
       <form action={previewFormAction} className="booking-extension-preview-form">
         <div>
           <label htmlFor="requestedDeparture">New departure date</label>
-          <input
+          <DateInput
+            label="New departure date"
             defaultValue={nextDate(currentDeparture)}
             id="requestedDeparture"
             min={nextDate(currentDeparture)}
             name="requestedDeparture"
             required
-            type="date"
           />
         </div>
         <SubmitButton label="Preview extension" pendingLabel="Validating..." />
