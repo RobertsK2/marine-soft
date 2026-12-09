@@ -46,12 +46,17 @@ env.E2E_PRODUCTION = process.env.E2E_PRODUCTION === "1" ? "1" : "0";
 env.BERTHIO_ISOLATED_TESTS = "1";
 env.NEXT_TELEMETRY_DISABLED = "1";
 if (mode === "e2e") {
+  env.E2E_MARINA_TODAY = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format();
+  const bookingSeed = readFileSync(join(root, "tests/fixtures/public-booking-dates.sql"), "utf8")
+    .replaceAll("__MARINA_TODAY__", env.E2E_MARINA_TODAY);
   const boundary = new Date();
   boundary.setUTCDate(boundary.getUTCDate() + 60);
   env.E2E_PUBLIC_PRICING_BOUNDARY = boundary.toISOString().slice(0, 10);
   const pricingSeed = readFileSync(join(root, "tests/fixtures/public-pricing-seed.sql"), "utf8")
     .replaceAll("__PRICING_BOUNDARY__", env.E2E_PUBLIC_PRICING_BOUNDARY);
-  appendFileSync(join(target, "pilot-seed.sql"), `\n${pricingSeed}`);
+  appendFileSync(join(target, "pilot-seed.sql"), `\n${bookingSeed}\n${pricingSeed}`);
 }
 const cli = join(root, "node_modules/supabase/dist/supabase.js");
 function run(file, args = [], capture = false) {

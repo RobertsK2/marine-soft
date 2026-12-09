@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { futureMarinaStay } from "./helpers/marina-fixtures";
 
 test("mobile search stays inline when unavailable, then opens compact review and preserves edits", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile" || !process.env.E2E_SUPABASE_READY, "Mobile with local Supabase fixtures required.");
@@ -18,8 +19,9 @@ test("mobile search stays inline when unavailable, then opens compact review and
   await expect(arrivalWindow.getByRole("radio")).toHaveCount(4);
   await expect(arrivalWindow.getByRole("radio", { name: "Not sure yet", exact: true })).toBeChecked();
   await expect(pay).toHaveCount(0);
-  await arrival.fill("2026-12-14");
-  await departure.fill("2026-12-17");
+  const { arrivalDate, departureDate } = futureMarinaStay(9, 3);
+  await arrival.fill(arrivalDate);
+  await departure.fill(departureDate);
   await page.getByRole("radio", { name: /Afternoon/ }).check();
   await page.getByLabel("Vessel name").fill("Mobile Aurora");
   await page.getByLabel("Length").fill("99");
@@ -49,8 +51,8 @@ test("mobile search stays inline when unavailable, then opens compact review and
   await expect(page.locator('form input:visible')).toHaveCount(0);
   const review = page.locator('[data-availability="available"]');
   await expect(review).toContainText("Mobile Aurora");
-  await expect(review).toContainText("2026-12-14");
-  await expect(review).toContainText("2026-12-17");
+  await expect(review).toContainText(arrivalDate);
+  await expect(review).toContainText(departureDate);
   await expect(review).toContainText("9.50 m LOA");
   await expect(review).toContainText("Suitable berth capacity");
   await expect(review).toContainText("Mandatory fees");
@@ -65,8 +67,8 @@ test("mobile search stays inline when unavailable, then opens compact review and
   await page.getByRole("button", { name: "Back / Edit Search" }).click();
   await expect(searchHeading).toBeFocused();
   await expect(pay).toBeHidden();
-  await expect(arrival).toHaveValue("2026-12-14");
-  await expect(departure).toHaveValue("2026-12-17");
+  await expect(arrival).toHaveValue(arrivalDate);
+  await expect(departure).toHaveValue(departureDate);
   await expect(page.getByLabel("Vessel name")).toHaveValue("Mobile Aurora");
   await expect(page.getByLabel("Length")).toHaveValue("9.5");
   await expect(page.getByLabel("Beam")).toHaveValue("3.1");

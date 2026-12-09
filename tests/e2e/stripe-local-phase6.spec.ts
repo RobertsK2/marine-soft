@@ -1,13 +1,13 @@
 import { completeAdminMfa } from "./helpers/admin-mfa";
 import { expect, test } from "@playwright/test";
+import { futureMarinaStay } from "./helpers/marina-fixtures";
 
 test("local paid Checkout confirms one booking and exposes it to marina admin", async ({ page }) => {
   test.setTimeout(120_000);
   test.skip(!process.env.E2E_STRIPE_LOCAL_READY, "Requires local Supabase, Stripe test mode, and the CLI listener.");
 
   const query = new URLSearchParams({
-    arrivalDate: "2026-10-28",
-    departureDate: "2026-10-30",
+    ...futureMarinaStay(18, 2),
     eta: "14:30",
     etd: "10:00",
     vesselBeamM: "3.8",

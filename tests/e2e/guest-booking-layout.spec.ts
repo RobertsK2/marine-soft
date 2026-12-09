@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { futureMarinaStay } from "./helpers/marina-fixtures";
 
 test.use({ baseURL: "http://localhost:3000" });
 test("public booking search, fit errors, one payment CTA and stale-result protection", async ({ page }, testInfo) => {
@@ -26,8 +27,9 @@ test("public booking search, fit errors, one payment CTA and stale-result protec
   await earliestDay.press("Enter");
   await expect(calendar).toBeHidden();
   await expect(arrival).toHaveValue(earliestDate);
-  await arrival.fill("2026-12-14");
-  await departure.fill("2026-12-17");
+  const { arrivalDate, departureDate } = futureMarinaStay(9, 3);
+  await arrival.fill(arrivalDate);
+  await departure.fill(departureDate);
   await page.getByRole("radio", { name: /Afternoon/ }).check();
   await page.getByLabel("Vessel name").fill("Layout Aurora");
   await page.getByLabel("Length").fill("9.5");

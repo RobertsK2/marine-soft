@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { futureMarinaStay } from "./helpers/marina-fixtures";
+
+const { arrivalDate, departureDate } = futureMarinaStay(9, 3);
 
 type ScrollCall = { behavior?: ScrollBehavior; top?: number };
 
@@ -19,8 +22,8 @@ async function scrollCalls(page: import("@playwright/test").Page) {
 }
 
 async function fillSearch(page: import("@playwright/test").Page, length = "9.5") {
-  await page.getByRole("textbox", { name: "Arrival date", exact: true }).fill("2026-12-14");
-  await page.getByRole("textbox", { name: "Departure date", exact: true }).fill("2026-12-17");
+  await page.getByRole("textbox", { name: "Arrival date", exact: true }).fill(arrivalDate);
+  await page.getByRole("textbox", { name: "Departure date", exact: true }).fill(departureDate);
   await page.getByLabel("Vessel name").fill("Desktop Scroll Test");
   await page.getByLabel("Length").fill(length);
   await page.getByLabel("Beam").fill("3.1");
@@ -88,7 +91,7 @@ test("desktop does not scroll for validation errors", async ({ page }, testInfo)
   await page.goto("/marina/marina-a");
   await fillSearch(page);
   const departure = page.getByRole("textbox", { name: "Departure date", exact: true });
-  await departure.fill("2026-12-14");
+  await departure.fill(arrivalDate);
   await recordScrollCalls(page);
   const check = page.getByRole("button", { name: "Check Availability", exact: true });
   await check.scrollIntoViewIfNeeded();

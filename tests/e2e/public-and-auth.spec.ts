@@ -2,6 +2,7 @@ import { completeAdminMfa, totp } from "./helpers/admin-mfa";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { shiftCalendarDay } from "../../src/components/date-picker/calendar-model";
+import { futureMarinaStay, localMarinaDatabase, PILOT_MARINA_ID } from "./helpers/marina-fixtures";
 
 const publicPricingPath = "/marina/e2e-pricing-marina";
 
@@ -151,17 +152,18 @@ test.describe("public marina page", () => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
     if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error("Local database required.");
     const supabase = createClient(url, secretKey!, { auth: { autoRefreshToken: false, persistSession: false } });
-    const query = new URLSearchParams({ arrivalDate: "2026-12-10", departureDate: "2026-12-12", eta: "14:30", etd: "10:00", vesselBeamM: "5.8", vesselDraftM: "3.1", vesselLengthM: "19", vesselName: "Payment race test" });
+    const stay = futureMarinaStay(12, 2);
+    const query = new URLSearchParams({ ...stay, eta: "14:30", etd: "10:00", vesselBeamM: "5.8", vesselDraftM: "3.1", vesselLengthM: "19", vesselName: "Payment race test" });
     await page.goto(`/marina/marina-a?${query}#booking-entry`);
     const cta = page.getByRole("button", { name: "Continue to Payment", exact: true });
     await expect(cta).toBeVisible();
     const attempt = await page.locator('[name="holdIdempotencyKey"]').inputValue();
     const { data, error } = await supabase.rpc("create_booking_hold", {
       target_marina_id: "d1000000-0000-4000-8000-000000000001", request_idempotency_key: crypto.randomUUID(),
-      requested_arrival: "2026-12-10", requested_departure: "2026-12-12", requested_eta: "14:30", requested_etd: "10:00",
+      requested_arrival: stay.arrivalDate, requested_departure: stay.departureDate, requested_eta: "14:30", requested_etd: "10:00",
       requested_length_m: 19, requested_beam_m: 5.8, requested_draft_m: 3.1, requested_vessel_name: "Competing guest",
       calculated_price_currency: "EUR", calculated_price_total_minor: 10000,
-      calculated_price_snapshot: { version: 1, currency: "EUR", totalMinor: 10000, arrivalDate: "2026-12-10", departureDate: "2026-12-12", vesselLengthM: 19 },
+      calculated_price_snapshot: { version: 1, currency: "EUR", totalMinor: 10000, ...stay, vesselLengthM: 19 },
       request_session_hash: crypto.randomUUID().replaceAll("-", "").repeat(2), request_network_hash: crypto.randomUUID().replaceAll("-", "").repeat(2),
     });
     expect(error).toBeNull();
@@ -785,7 +787,8 @@ test.describe("local Supabase marina auth", () => {
     const email = process.env.E2E_MARINA_EMAIL;
     const password = process.env.E2E_MARINA_PASSWORD;
     test.skip(!email || !password, "Requires invited marina credentials.");
-    const code = `E2E-${Date.now().toString().slice(-8)}`;
+    const code = `E2E-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const db = localMarinaDatabase();
 
     await page.goto("/login");
     await page.getByLabel("Email").fill(email!);
@@ -806,26 +809,34 @@ test.describe("local Supabase marina auth", () => {
     await page.getByLabel("Priority").fill("7");
     await page.getByRole("combobox", { name: "Initial Status" }).selectOption("available");
     await page.getByLabel("Allow smaller vessels").uncheck();
-    await page.getByRole("button", { name: "Add Berth", exact: true }).click();
+    let berthId: string | undefined;
+    try {
+      await page.getByRole("button", { name: "Add Berth", exact: true }).click();
 
-    await expect(page).toHaveURL(/\/dashboard\/berths\/[0-9a-f-]+$/);
-    await expect(page.getByRole("heading", { name: `Berth ${code}` })).toBeVisible();
-    const specifications = page.getByRole("region", { name: "Physical Limits & Specifications" });
-    const summary = page.getByRole("complementary", { name: "Berth summary" });
-    await expect(specifications.locator("div").filter({ has: page.getByText("Allow Smaller Vessels", { exact: true }) }).getByRole("definition")).toHaveText("No");
+      await expect(page).toHaveURL(/\/dashboard\/berths\/[0-9a-f-]+$/);
+      berthId = new URL(page.url()).pathname.split("/").at(-1);
+      await expect(page.getByRole("heading", { name: `Berth ${code}` })).toBeVisible();
+      const specifications = page.getByRole("region", { name: "Physical Limits & Specifications" });
+      const summary = page.getByRole("complementary", { name: "Berth summary" });
+      await expect(specifications.locator("div").filter({ has: page.getByText("Allow Smaller Vessels", { exact: true }) }).getByRole("definition")).toHaveText("No");
 
-    await page.getByRole("link", { name: "Edit berth" }).click();
-    await page.getByLabel("Zone").fill("E2E North Pier");
-    await page.getByLabel("Status").selectOption("blocked");
-    await page.getByRole("button", { name: "Save berth" }).click();
-    await expect(summary.getByText("Blocked", { exact: true })).toBeVisible();
-    await expect(specifications.getByText("E2E North Pier", { exact: true })).toBeVisible();
-    await expect(summary.getByText("17.50 m", { exact: true })).toBeVisible();
+      await page.getByRole("link", { name: "Edit berth" }).click();
+      await page.getByLabel("Zone").fill("E2E North Pier");
+      await page.getByLabel("Status").selectOption("blocked");
+      await page.getByRole("button", { name: "Save berth" }).click();
+      await expect(summary.getByText("Blocked", { exact: true })).toBeVisible();
+      await expect(specifications.getByText("E2E North Pier", { exact: true })).toBeVisible();
+      await expect(summary.getByText("17.50 m", { exact: true })).toBeVisible();
 
-    await page.getByRole("link", { name: "Edit berth" }).click();
-    await page.getByLabel("Status").selectOption("out_of_service");
-    await page.getByRole("button", { name: "Save berth" }).click();
-    await expect(summary.getByText("Out of service", { exact: true })).toBeVisible();
+      await page.getByRole("link", { name: "Edit berth" }).click();
+      await page.getByLabel("Status").selectOption("out_of_service");
+      await page.getByRole("button", { name: "Save berth" }).click();
+      await expect(summary.getByText("Out of service", { exact: true })).toBeVisible();
+    } finally {
+      const cleanup = await db.from("berths").delete().eq("marina_id", PILOT_MARINA_ID).eq("code", code).select("id");
+      expect(cleanup.error).toBeNull();
+      if (berthId) expect(cleanup.data).toEqual([{ id: berthId }]);
+    }
   });
 
   test("marina admin previews row errors and atomically imports berth CSV", async ({ page }, testInfo) => {

@@ -1,18 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
-const MARINA_ID = "d1000000-0000-4000-8000-000000000001";
-
-function localDatabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  if (!url || !["localhost", "127.0.0.1"].includes(new URL(url).hostname)) {
-    throw new Error("Local Supabase is required for payment-method E2E tests.");
-  }
-  return createClient(url, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-}
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { futureMarinaStay, localMarinaDatabase, PILOT_MARINA_ID } from "./helpers/marina-fixtures";
 
 async function setMethods(db: SupabaseClient, online: boolean, atMarina: boolean) {
-  const result = await db.from("marinas").update({ accepts_online_payment: online, accepts_pay_at_marina: atMarina }).eq("id", MARINA_ID);
+  const result = await db.from("marinas").update({ accepts_online_payment: online, accepts_pay_at_marina: atMarina }).eq("id", PILOT_MARINA_ID);
   expect(result.error).toBeNull();
 }
 
@@ -28,13 +19,13 @@ async function removeTestBooking(db: SupabaseClient, bookingId: string, holdId: 
 test("pay-at-marina-only confirms once with the full balance outstanding", async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   test.skip(testInfo.project.name !== "mobile" || !process.env.E2E_SUPABASE_READY, "Mobile with local Supabase fixtures required.");
-  const db = localDatabase();
+  const db = localMarinaDatabase();
   const vesselName = `Pay later E2E ${crypto.randomUUID()}`;
   let bookingId: string | undefined;
   let holdId: string | undefined;
   await setMethods(db, false, true);
   try {
-    const query = new URLSearchParams({ arrivalDate: "2026-12-08", departureDate: "2026-12-10", etaWindow: "morning", vesselLengthM: "9.5", vesselBeamM: "3.1", vesselDraftM: "1.7", vesselName });
+    const query = new URLSearchParams({ ...futureMarinaStay(3, 2), etaWindow: "morning", vesselLengthM: "9.5", vesselBeamM: "3.1", vesselDraftM: "1.7", vesselName });
     await page.goto(`/marina/marina-a?${query}#booking-entry`);
     await expect(page.getByRole("heading", { name: "Review Booking" })).toBeVisible();
     await expect(page.getByLabel("Booking information")).toContainText("Pay at the marina after booking");
@@ -102,10 +93,10 @@ test("pay-at-marina-only confirms once with the full balance outstanding", async
 
 test("both methods show a two-option choice that defaults to Pay Online", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile" || !process.env.E2E_SUPABASE_READY, "Mobile with local Supabase fixtures required.");
-  const db = localDatabase();
+  const db = localMarinaDatabase();
   await setMethods(db, true, true);
   try {
-    const query = new URLSearchParams({ arrivalDate: "2026-12-11", departureDate: "2026-12-13", etaWindow: "unsure", vesselLengthM: "9.5", vesselBeamM: "3.1", vesselDraftM: "1.7", vesselName: "Payment choice E2E" });
+    const query = new URLSearchParams({ ...futureMarinaStay(6, 2), etaWindow: "unsure", vesselLengthM: "9.5", vesselBeamM: "3.1", vesselDraftM: "1.7", vesselName: "Payment choice E2E" });
     await page.goto(`/marina/marina-a?${query}#booking-entry`);
     const methods = page.getByRole("group", { name: "Choose how to pay" });
     await expect(methods).toBeVisible();
