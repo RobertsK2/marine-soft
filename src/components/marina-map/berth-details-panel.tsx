@@ -48,20 +48,22 @@ export function BerthDetailsPanel({
         <div>
           <h2 id={headingId}>Berth {berth.code}</h2>
           {berth.zone ? <p className={styles.muted}>{berth.zone}</p> : null}
-          <span className={`${styles.status} ${styles[displayStatus]}`}>
-            {STATUS_LABELS[displayStatus]}
-          </span>
         </div>
+        <span className={`${styles.status} ${styles[displayStatus]}`}>
+          {STATUS_LABELS[displayStatus]}
+        </span>
         {onClose ? (
           <button className={styles.close} type="button" onClick={onClose} aria-label="Close berth details">
             <X size={18} aria-hidden="true" />
           </button>
         ) : null}
       </header>
-      <dl className={styles.specs}>
+      <dl className={styles.dimensions} aria-label="Vessel dimensions">
         <div><dt>Maximum length</dt><dd>{formatMetres(berth.max_length_m)}</dd></div>
         <div><dt>Maximum beam</dt><dd>{formatMetres(berth.max_beam_m)}</dd></div>
         <div><dt>Maximum draft</dt><dd>{formatMetres(berth.max_draft_m)}</dd></div>
+      </dl>
+      <dl className={styles.settings} aria-label="Assignment settings">
         <div><dt>Assignment priority</dt><dd>{berth.priority} <small>Lower numbers first</small></dd></div>
         <div><dt>Smaller vessels</dt><dd>{berth.allow_smaller_vessels ? "Allowed" : "Not allowed"}</dd></div>
       </dl>

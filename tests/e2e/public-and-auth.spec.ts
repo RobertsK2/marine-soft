@@ -14,9 +14,17 @@ function publicPricingDate(offset: number) {
 async function expectBerthPanelToFit(page: Page, panel: Locator, widths: number[]) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(panel.getByText("Smaller vessels")).toBeVisible();
-    await expect(panel.getByLabel("Operational status")).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Update status" })).toBeVisible();
+    const dimensions = panel.getByLabel("Vessel dimensions");
+    const settings = panel.getByLabel("Assignment settings");
+    await expect(dimensions.locator("dd")).toHaveCount(3);
+    await expect(dimensions.getByText("Maximum draft")).toBeVisible();
+    await expect(settings.getByText("Assignment priority")).toBeVisible();
+    await expect(settings.getByText("Smaller vessels")).toBeVisible();
+    const status = panel.getByLabel("Operational status");
+    const update = panel.getByRole("button", { name: "Update status" });
+    await expect(status).toBeVisible();
+    await expect(update).toBeVisible();
+    expect((await status.boundingBox())?.height).toBe((await update.boundingBox())?.height);
     await expect(panel.getByRole("link", { name: "Open full berth record" })).toBeVisible();
     expect(await panel.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
@@ -355,6 +363,13 @@ test.describe("local Supabase marina auth", () => {
     await page.locator("[data-berth-id]").first().click();
     const panel = page.getByRole("complementary", { name: "Berth A-01" });
     await expect(panel).toBeVisible();
+    const update = panel.getByRole("button", { name: "Update status" });
+    const status = panel.getByLabel("Operational status");
+    await expect(update).toBeDisabled();
+    await status.selectOption("blocked");
+    await expect(update).toBeEnabled();
+    await status.selectOption("available");
+    await expect(update).toBeDisabled();
     await page.screenshot({ path: testInfo.outputPath("overview-selected-berth.png"), fullPage: true });
     await expectBerthPanelToFit(page, panel, testInfo.project.name === "mobile" ? [390, 320] : [1440, 768]);
     await page.getByRole("navigation", { name: "Quick actions" }).getByRole("link", { name: "Berth inventory" }).click();
@@ -954,18 +969,22 @@ test.describe("local Supabase marina auth", () => {
     const update = panel.getByRole("button", { name: "Update status" });
     const record = panel.getByRole("link", { name: "Open full berth record" });
     await expectBerthPanelToFit(page, panel, testInfo.project.name === "mobile" ? [390, 320] : [1440, 768]);
+    await expect(update).toBeDisabled();
 
     await panel.getByRole("button", { name: "Close berth details" }).focus();
     await page.keyboard.press("Tab");
     await expect(status).toBeFocused();
     await expect(status).toHaveCSS("outline-style", "solid");
     await status.selectOption("blocked");
+    await expect(update).toBeEnabled();
     await page.keyboard.press("Tab");
     await expect(update).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByText("Operational status updated.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Berth A-01, Blocked" })).toBeVisible();
     await expect(panel.getByText("Unavailable", { exact: true })).toBeVisible();
+    await expect(status).toHaveValue("blocked");
+    await expect(update).toBeDisabled();
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Berth A-01, Blocked" })).toBeVisible();
@@ -977,6 +996,37 @@ test.describe("local Supabase marina auth", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`/dashboard/berths/${berthId}$`));
     await expect(page.getByRole("heading", { name: /Berth A-01/, level: 1 })).toBeVisible();
+
+    await page.goto("/dashboard/marina-map");
+    const reservedBerth = page.getByRole("button", { name: "Berth B-02, Reserved" });
+    await reservedBerth.click();
+    const reservedPanel = page.getByRole("complementary", { name: "Berth B-02" });
+    const reservedStatus = reservedPanel.getByLabel("Operational status");
+    const reservedUpdate = reservedPanel.getByRole("button", { name: "Update status" });
+    const warning = reservedPanel.getByRole("alert").filter({ hasText: "Operational conflict" });
+    const confirm = warning.getByRole("button", { name: "Confirm outage, leave bookings unresolved" });
+    const booking = reservedPanel.getByRole("link", { name: /BK-PILOT00002/ });
+    await expect(booking).toContainText("19 May 2028");
+
+    await reservedStatus.selectOption("blocked");
+    await reservedUpdate.click();
+    await expect(warning).toBeVisible();
+    await expect(reservedStatus).toHaveValue("blocked");
+    await expect(reservedBerth).toBeVisible();
+    await reservedStatus.selectOption("out_of_service");
+    await expect(confirm).toHaveCount(0);
+    await reservedUpdate.click();
+    await expect(confirm).toBeVisible();
+    await expect(reservedBerth).toBeVisible();
+    await confirm.click();
+    await expect(page.getByRole("button", { name: "Berth B-02, Out Of Service" })).toBeVisible();
+    await expect(reservedUpdate).toBeDisabled();
+    await expect(booking).toBeVisible();
+
+    await reservedStatus.selectOption("available");
+    await reservedUpdate.click();
+    await expect(reservedBerth).toBeVisible();
+    await expect(reservedUpdate).toBeDisabled();
   });
 
   for (const { days, policy, recommendation } of [
