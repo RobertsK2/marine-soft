@@ -59,6 +59,7 @@ export function MarinaMap({
             />
           </div>
           <BerthDetailsPanel
+            key={selectedBerth?.berth.id}
             mappedBerth={selectedBerth}
             updateStatusAction={updateStatusAction}
           />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Minus, Plus, Scan, X } from "lucide-react";
+import { Minus, Plus, Scan } from "lucide-react";
 import { BerthDetailsPanel } from "./berth-details-panel";
 import { MarinaSvg } from "./marina-svg";
 import { MapLegend } from "./map-legend";
@@ -65,10 +65,14 @@ export function BerthMapWorkspace({ mappedBerths, marinaName, unmappedCount, sta
           <div className={styles.legend}><MapLegend /></div>
         </div> : <div className={styles.empty}><h2>No configured map geometry</h2><p>This marina&apos;s berth records are intact, but no map geometry is configured.</p></div>}
       </section>
-      {selected ? <div className={styles.details}>
-        <button className={styles.close} type="button" onClick={closeDetails} aria-label="Close berth details"><X size={18} /></button>
-        <BerthDetailsPanel key={selected.berth.id} mappedBerth={selected} updateStatusAction={updateStatusAction} />
-      </div> : null}
+      {mappedBerths.length ? (
+        <BerthDetailsPanel
+          key={selected?.berth.id}
+          mappedBerth={selected ?? null}
+          updateStatusAction={updateStatusAction}
+          onClose={closeDetails}
+        />
+      ) : null}
     </div>
   </div>;
 }

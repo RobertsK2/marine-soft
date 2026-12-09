@@ -1,0 +1,128 @@
+.palette {
+  --available: #8bcba9;
+  --reserved: #efcf75;
+  --occupied: #e59a99;
+  --unavailable: #a5acb8;
+}
+
+.panel {
+  composes: palette;
+  --detail-line: #e0e7f0;
+  --detail-muted: #52647c;
+  min-width: 0;
+  align-self: start;
+  container-type: inline-size;
+  padding: var(--space-4);
+  border: 1px solid var(--detail-line);
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--navy);
+  font-size: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.panel :is(h2, h3) { margin: 0; font-weight: 700; line-height: 1.3; }
+.heading h2 { font-size: 23px; }
+.emptyHeading { font-size: var(--text-section); }
+.muted { margin: var(--space-1) 0 0; color: var(--detail-muted); }
+.heading { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.heading > div { min-width: 0; }
+.close {
+  display: grid;
+  flex: 0 0 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--detail-line);
+  border-radius: 8px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: #f4f7fb;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.status::before { content: ""; flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--status); }
+.available { --status: var(--available); }
+.reserved { --status: var(--reserved); }
+.occupied { --status: var(--occupied); }
+.unavailable { --status: var(--unavailable); }
+
+.specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  border-radius: 8px;
+  background: #f4f7fb;
+}
+.specs dt, .specs small { color: var(--detail-muted); font-size: var(--text-caption); }
+.specs dd { margin: var(--space-1) 0 0; font-weight: 600; }
+.specs small { display: block; font-weight: 400; }
+
+.bookings { margin-top: var(--space-4); }
+.bookings h3 { font-size: inherit; }
+.assignments { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.assignments a {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--detail-line);
+  border-radius: 8px;
+  color: var(--detail-muted);
+  font-size: var(--text-caption);
+}
+.assignments strong, .record { color: var(--berthio-blue); }
+.assignments a:hover strong, .record:hover { text-decoration: underline; }
+
+.actions {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--detail-line);
+}
+.statusForm { display: grid; gap: var(--space-3); width: 100%; }
+.controls { display: grid; align-items: end; gap: var(--space-2); }
+.controls select, .primary, .secondary {
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid #aebccd;
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--navy);
+}
+.controls select { width: 100%; }
+.primary, .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary { border-color: var(--berthio-blue); background: var(--berthio-blue); color: var(--white); }
+.primary:hover:enabled { border-color: var(--berthio-blue-hover); background: var(--berthio-blue-hover); }
+.primary:disabled { opacity: .7; cursor: not-allowed; }
+.close:hover, .secondary:hover { background: #f4f7fb; }
+.warning:global(.berth-impact-warning) { margin: 0; border-radius: 8px; }
+.warning:global(.berth-impact-warning) strong { letter-spacing: normal; text-transform: none; }
+.warning:global(.berth-impact-warning) li { grid-template-columns: 1fr; border-color: var(--detail-line); }
+.warning:global(.berth-impact-warning) li :is(span, small) { color: var(--detail-muted); }
+.record { display: inline-flex; min-height: 44px; align-items: center; gap: var(--space-2); font-weight: 600; }
+.record svg { flex-shrink: 0; }
+.panel :is(button, select, a):focus-visible { outline: 2px solid var(--berthio-blue); outline-offset: 3px; }
+
+@container (min-width: 22rem) {
+  .controls { grid-template-columns: minmax(0, 15rem) auto; justify-content: start; }
+}

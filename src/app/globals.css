@@ -162,7 +162,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .overview-map-panel .marina-map-card { margin-top: 0; box-shadow: 4px 4px 0 rgba(10, 25, 47, .08); }
 .marina-map-card-compact .marina-map-workspace { grid-template-columns: 1fr; min-height: 0; }
 .marina-map-card-compact .marina-map-canvas { border-right: 0; border-bottom: 1px solid var(--navy); }
-.marina-map-card-compact .map-detail-panel { min-height: 190px; }
 .overview-activity-panel { display: grid; min-height: 100%; align-content: start; border: 1px solid var(--navy); background: var(--white); }
 .overview-activity-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--navy); padding: 1.25rem; }
 .overview-activity-panel > header > span { border: 1px solid var(--brass); border-radius: 2px; padding: .28rem .45rem; color: var(--brass); font-family: var(--font-ui); font-size: var(--text-caption); white-space: nowrap; text-transform: uppercase; }
@@ -363,7 +362,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .berth-assignment-form select { min-height: 2.75rem; border: 1px solid var(--salt); border-radius: 2px; padding: .55rem .7rem; background: var(--cream); color: var(--navy); }
 .assignment-warning { margin: 0; border-left: 3px solid var(--orange); padding: .65rem .8rem; background: var(--cream); color: var(--navy); font-size: .75rem; }
 .assignment-history { border-top: 1px solid var(--navy); padding-top: 1rem; }
-.assignment-history h3, .map-assignment-list h3 { margin: 0 0 .7rem; font-family: var(--font-ui); font-size: .78rem; text-transform: uppercase; }
+.assignment-history h3 { margin: 0 0 .7rem; font-family: var(--font-ui); font-size: .78rem; text-transform: uppercase; }
 .assignment-history ol { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .assignment-history li { display: grid; grid-template-columns: 90px 1fr auto; gap: .75rem; border-bottom: 1px solid var(--salt); padding: .55rem 0; font-family: var(--font-ui); font-size: var(--text-caption); }
 .assignment-history small { color: var(--brass); text-transform: uppercase; }
@@ -415,28 +414,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .map-berth-code { fill: var(--navy); font-family: var(--font-ui); font-size: 13px; font-weight: 700; pointer-events: none; }
 .map-berth-state { fill: var(--navy); font-family: var(--font-ui); font-size: var(--text-caption); font-weight: 700; letter-spacing: .8px; pointer-events: none; }
 .map-berth:hover .map-berth-hull, .map-berth:focus-visible .map-berth-hull, .map-berth-selected .map-berth-hull { filter: drop-shadow(3px 3px 0 rgba(10, 25, 47, .22)); stroke: var(--orange); stroke-width: 5; }
-.map-detail-panel { padding: 1.5rem; background: var(--cream); }
-.map-detail-empty { display: grid; align-content: center; }
-.map-detail-empty > span, .map-detail-heading span { color: var(--brass); font-family: var(--font-ui); font-size: var(--text-caption); text-transform: uppercase; }
-.map-detail-panel h2 { margin: .45rem 0; font-family: var(--font-ui); font-size: 1.85rem; text-transform: uppercase; }
-.map-detail-empty p { color: var(--salt); font-size: .82rem; }
-.map-detail-heading { display: grid; gap: 1rem; border-bottom: 1px solid var(--navy); padding-bottom: 1rem; }
-.map-detail-heading .berth-status { justify-self: start; }
-.map-detail-list { margin: 1rem 0 0; }
-.map-detail-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--salt); padding: .65rem 0; }
-.map-detail-list dt { color: var(--salt); font-family: var(--font-ui); font-size: var(--text-caption); text-transform: uppercase; }
-.map-detail-list dd { margin: 0; font-family: var(--font-ui); font-size: .88rem; font-weight: 700; text-align: right; text-transform: uppercase; }
-.map-detail-list small { color: var(--salt); font-family: var(--font-ui); font-size: var(--text-caption); font-weight: 500; }
-.map-status-form { display: grid; gap: .55rem; margin: 1.25rem 0; border-top: 1px solid var(--navy); padding-top: 1rem; }
-.map-status-form > label { color: var(--salt); font-family: var(--font-ui); font-size: var(--text-caption); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.map-status-form select { min-height: 2.75rem; border: 1px solid var(--salt); border-radius: 2px; padding: .55rem .7rem; background: var(--white); color: var(--navy); text-transform: capitalize; }
-.map-status-form .button { width: 100%; }
-.map-status-form .form-message { font-size: var(--text-caption); }
 .map-readonly-note { border-top: 1px solid var(--navy); padding-top: 1rem; color: var(--salt); font-size: var(--text-caption); }
-.map-assignment-list { display: grid; gap: .5rem; margin-top: 1rem; border-top: 1px solid var(--navy); padding-top: 1rem; }
-.map-assignment-list a { display: grid; gap: .2rem; border: 1px solid var(--navy); padding: .6rem; background: var(--white); font-family: var(--font-ui); font-size: var(--text-caption); }
-.map-assignment-list small { color: var(--brass); text-transform: uppercase; }
-.map-berth-id { overflow-wrap: anywhere; margin: 1.5rem 0 0; color: var(--salt); font-family: var(--font-ui); font-size: var(--text-caption); }
 
 /* Public marina profile */
 .public-marina {

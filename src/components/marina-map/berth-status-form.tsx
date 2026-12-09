@@ -1,17 +1,23 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { useFormStatus } from "react-dom";
 import type { BerthStatusActionState } from "@/app/dashboard/berths/actions";
 import { BERTH_STATUSES, type BerthStatus } from "@/domain/berths/types";
+import styles from "./berth-details-panel.module.css";
 
 const initialState: BerthStatusActionState = { status: "idle" };
+const STATUS_LABELS: Record<BerthStatus, string> = {
+  available: "Available",
+  blocked: "Blocked",
+  out_of_service: "Out of service",
+};
 
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <button className="button button-primary" disabled={pending} type="submit">
+    <button className={styles.primary} disabled={pending} type="submit">
       {pending ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : null}
       {pending ? "Updating..." : "Update status"}
     </button>
@@ -26,17 +32,22 @@ export function BerthMapStatusForm({
   status: BerthStatus;
 }) {
   const [state, formAction] = useActionState(action, initialState);
+  const selectId = useId();
   return (
-    <form action={formAction} className="map-status-form">
-      <label htmlFor="map-berth-status">Operational status</label>
-      <select defaultValue={status} id="map-berth-status" name="status">
-        {BERTH_STATUSES.map((value) => (
-          <option key={value} value={value}>{value.replaceAll("_", " ")}</option>
-        ))}
-      </select>
-      <SubmitButton />
+    <form action={formAction} className={styles.statusForm}>
+      <div className={styles.controls}>
+        <div className="form-field">
+          <label htmlFor={selectId}>Operational status</label>
+          <select defaultValue={status} id={selectId} name="status">
+            {BERTH_STATUSES.map((value) => (
+              <option key={value} value={value}>{STATUS_LABELS[value]}</option>
+            ))}
+          </select>
+        </div>
+        <SubmitButton />
+      </div>
       {state.status === "impact" && state.impact ? (
-        <div className="berth-impact-warning" role="alert">
+        <div className={`berth-impact-warning ${styles.warning}`} role="alert">
           <strong>Operational conflict — {state.impact.affectedCount} booking{state.impact.affectedCount === 1 ? "" : "s"}</strong>
           <p>{state.message}</p>
           <ul>
@@ -49,7 +60,7 @@ export function BerthMapStatusForm({
             ))}
           </ul>
           <input name="confirmImpact" type="hidden" value="true" />
-          <button className="button button-secondary" type="submit">Confirm outage, leave bookings unresolved</button>
+          <button className={styles.secondary} type="submit">Confirm outage, leave bookings unresolved</button>
         </div>
       ) : null}
       {state.message ? (

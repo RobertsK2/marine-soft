@@ -1,5 +1,5 @@
 import { completeAdminMfa, totp } from "./helpers/admin-mfa";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { shiftCalendarDay } from "../../src/components/date-picker/calendar-model";
 
@@ -9,6 +9,21 @@ function publicPricingDate(offset: number) {
   const boundary = process.env.E2E_PUBLIC_PRICING_BOUNDARY;
   if (!boundary) throw new Error("The local public pricing fixture is required.");
   return shiftCalendarDay(boundary, offset);
+}
+
+async function expectBerthPanelToFit(page: Page, panel: Locator, widths: number[]) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(panel.getByText("Smaller vessels")).toBeVisible();
+    await expect(panel.getByLabel("Operational status")).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Update status" })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Open full berth record" })).toBeVisible();
+    expect(await panel.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= innerWidth &&
+        element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth;
+    }), `Berth panel fits at ${width}px`).toBe(true);
+  }
 }
 
 test("root redirects to the existing sign-in page", async ({ page }) => {
@@ -332,11 +347,16 @@ test.describe("local Supabase marina auth", () => {
     await expect(page.locator(".overview-insight-card")).toHaveCount(4);
     await expect(page.locator("[data-berth-id]")).toHaveCount(12);
     await expect(page.getByRole("navigation", { name: "Quick actions" }).getByRole("link")).toHaveCount(4);
+    await expect(page.getByRole("complementary", { name: "Select a berth" })).toContainText(
+      "Select a berth on the map to view its details.",
+    );
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("overview.png"), fullPage: true });
     await page.locator("[data-berth-id]").first().click();
-    await expect(page.locator(".map-detail-panel")).not.toHaveClass(/map-detail-empty/);
+    const panel = page.getByRole("complementary", { name: "Berth A-01" });
+    await expect(panel).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("overview-selected-berth.png"), fullPage: true });
+    await expectBerthPanelToFit(page, panel, testInfo.project.name === "mobile" ? [390, 320] : [1440, 768]);
     await page.getByRole("navigation", { name: "Quick actions" }).getByRole("link", { name: "Berth inventory" }).click();
     await expect(page).toHaveURL(/\/dashboard\/berths$/);
     // Tenant identity belongs to the persistent DashboardShell on every route.
@@ -899,7 +919,9 @@ test.describe("local Supabase marina auth", () => {
 
     await expect(page.getByRole("heading", { name: "Marina map" })).toBeVisible();
     await expect(page.locator("[data-berth-id]")).toHaveCount(12);
-    await expect(page.locator(".map-detail-panel")).toHaveCount(0);
+    const emptyPanel = page.getByRole("complementary", { name: "Select a berth" });
+    const panel = page.getByRole("complementary", { name: "Berth A-01" });
+    await expect(emptyPanel).toContainText("Select a berth on the map to view its details.");
     await expect(page.getByRole("region", { name: "Berth status summary" }).locator("article")).toHaveCount(5);
     await expect(page.getByRole("navigation", { name: "Marina administration" }).getByRole("link", { name: "Berth Map" })).toHaveAttribute("aria-current", "page");
     await page.getByRole("button", { name: "Zoom in", exact: true }).click();
@@ -914,19 +936,36 @@ test.describe("local Supabase marina auth", () => {
     await expect(page.getByRole("heading", { name: "Berth A-01" })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("berth-map-selected.png"), fullPage: true });
     await page.getByRole("button", { name: "Close berth details" }).click();
-    await expect(page.locator(".map-detail-panel")).toHaveCount(0);
+    await expect(emptyPanel).toBeVisible();
     await expect(page.getByRole("button", { name: /Berth A-01/ })).toBeFocused();
     await page.keyboard.press("Enter");
     await page.keyboard.press("Escape");
-    await expect(page.locator(".map-detail-panel")).toHaveCount(0);
+    await expect(emptyPanel).toBeVisible();
     await page.getByRole("button", { name: /Berth A-01/ }).click();
     await expect(page.getByRole("heading", { name: "Berth A-01" })).toBeVisible();
     await expect(page.getByText("8.00 m", { exact: true })).toBeVisible();
+    await expect(panel.locator("header").getByText("Available", { exact: true })).toBeVisible();
+    await expect(panel.getByText("No bookings assigned.")).toBeVisible();
+    const berthId = await page.getByRole("button", { name: "Berth A-01, Available" }).getAttribute("data-berth-id");
+    expect(berthId).toBeTruthy();
+    expect(await panel.textContent()).not.toContain(berthId);
 
-    await page.getByLabel("Operational status").selectOption("blocked");
-    await page.getByRole("button", { name: "Update status" }).click();
+    const status = panel.getByLabel("Operational status");
+    const update = panel.getByRole("button", { name: "Update status" });
+    const record = panel.getByRole("link", { name: "Open full berth record" });
+    await expectBerthPanelToFit(page, panel, testInfo.project.name === "mobile" ? [390, 320] : [1440, 768]);
+
+    await panel.getByRole("button", { name: "Close berth details" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(status).toBeFocused();
+    await expect(status).toHaveCSS("outline-style", "solid");
+    await status.selectOption("blocked");
+    await page.keyboard.press("Tab");
+    await expect(update).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.getByText("Operational status updated.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Berth A-01, Blocked" })).toBeVisible();
+    await expect(panel.getByText("Unavailable", { exact: true })).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Berth A-01, Blocked" })).toBeVisible();
@@ -934,6 +973,10 @@ test.describe("local Supabase marina auth", () => {
     await page.getByLabel("Operational status").selectOption("available");
     await page.getByRole("button", { name: "Update status" }).click();
     await expect(page.getByRole("button", { name: "Berth A-01, Available" })).toBeVisible();
+    await record.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/dashboard/berths/${berthId}$`));
+    await expect(page.getByRole("heading", { name: /Berth A-01/, level: 1 })).toBeVisible();
   });
 
   for (const { days, policy, recommendation } of [
@@ -1067,7 +1110,10 @@ test.describe("local Supabase marina auth", () => {
     await page.goto("/dashboard/marina-map");
     await expect(page.getByRole("button", { name: "Berth A-03, Reserved" })).toBeVisible();
     await page.getByRole("button", { name: "Berth A-03, Reserved" }).click();
-    const bookingLink = page.getByRole("link", { name: new RegExp(bookingReference!) });
+    const panel = page.getByRole("complementary", { name: "Berth A-03" });
+    await expect(panel.locator("header").getByText("Reserved", { exact: true })).toBeVisible();
+    await expect(panel.getByLabel("Operational status")).toHaveCount(0);
+    const bookingLink = panel.getByRole("link", { name: new RegExp(bookingReference!) });
     await expect(bookingLink).toBeVisible();
     await bookingLink.click();
 
@@ -1078,7 +1124,8 @@ test.describe("local Supabase marina auth", () => {
     await page.goto("/dashboard/marina-map");
     await expect(page.getByRole("button", { name: "Berth A-03, Occupied" })).toBeVisible();
     await page.getByRole("button", { name: "Berth A-03, Occupied" }).click();
-    await page.getByRole("link", { name: new RegExp(bookingReference!) }).click();
+    await expect(panel.locator("header").getByText("Occupied", { exact: true })).toBeVisible();
+    await bookingLink.click();
 
     await page.getByRole("button", { name: "Confirm check-out" }).click();
     await expect(page.locator(".booking-status")).toHaveText("Checked out");

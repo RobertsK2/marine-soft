@@ -42,8 +42,6 @@
 .overview :global(.marina-map-meta) { padding: var(--space-4) var(--space-6); flex-wrap: wrap; gap: var(--space-3); border-color: var(--overview-border); }
 .overview :global(.marina-map-canvas) { border-color: var(--overview-border); background: #e8f0f0; }
 .overview :global(.marina-svg) { min-width: 0; min-height: 340px; }
-.overview :global(.map-detail-panel) { min-height: 140px; padding: var(--space-6); background: white; }
-.overview :global(.map-detail-empty h2) { font-size: var(--text-section); text-transform: none; }
 .overview :global(.overview-activity-panel) { grid-template-rows: auto 1fr auto; min-height: 660px; align-self: start; }
 .overview :global(.overview-activity-panel header p) { margin-bottom: var(--space-2); font-family: inherit; font-size: var(--text-caption); letter-spacing: 0; text-transform: none; color: var(--overview-muted); }
 .overview :global(.overview-activity-panel > header > span) { border-color: var(--overview-border); border-radius: 8px; color: var(--overview-muted); }
